@@ -1,4 +1,4 @@
-gradle-wrapper.jar
+# Keep the Gradle wrapper runtime versioned so clean CI checkouts can build.
 /.gradle
 /captures/
 /gradlew

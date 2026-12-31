@@ -38,8 +38,7 @@ jobs:
         run: |
           java -version
           flutter doctor -v
-          chmod +x android/gradlew
-          ./android/gradlew --version
+          java -cp android/gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain --version
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

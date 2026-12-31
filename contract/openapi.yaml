@@ -55,6 +55,124 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+  /v1/guest/invites/{inviteId}/preview:
+    get:
+      operationId: previewGuestInvite
+      security: []
+      parameters:
+        - { name: inviteId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Safe invite metadata }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+  /v1/guest/invites/{inviteId}/join:
+    post:
+      operationId: joinGuestInvite
+      security: []
+      parameters:
+        - { name: inviteId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuestJoinRequest' }
+      responses:
+        '201': { description: Restricted pending guest session }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/rooms/{roomId}/participants/{participantId}/approve:
+    post:
+      operationId: approveParticipant
+      parameters:
+        - { name: roomId, in: path, required: true, schema: { type: string } }
+        - { name: participantId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Approved participant }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/rooms/{roomId}/comparisons:
+    post:
+      operationId: createComparison
+      parameters:
+        - { name: roomId, in: path, required: true, schema: { type: string } }
+      responses:
+        '201': { description: New participant-bound Tuesday Test round }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/comparisons/{roundId}:
+    get:
+      operationId: readComparison
+      parameters:
+        - { name: roundId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Caller-filtered round state }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/comparisons/{roundId}/answers:
+    put:
+      operationId: submitComparisonAnswers
+      parameters:
+        - { name: roundId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnswerSubmission' }
+      responses:
+        '200': { description: Caller-filtered progress state }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/comparisons/{roundId}/consent:
+    post:
+      operationId: submitComparisonConsent
+      parameters:
+        - { name: roundId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsentSubmission' }
+      responses:
+        '200': { description: Progress or revealed comparison state }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/comparisons/{roundId}/rules:
+    post:
+      operationId: createHouseRule
+      parameters:
+        - { name: roundId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RuleCreateRequest' }
+      responses:
+        '201': { description: Draft house rule }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/comparison-rules/{ruleId}:
+    patch:
+      operationId: editHouseRule
+      parameters:
+        - { name: ruleId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RuleEditRequest' }
+      responses:
+        '200': { description: Edited rule with approvals reset }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/comparison-rules/{ruleId}/approval:
+    post:
+      operationId: approveHouseRule
+      parameters:
+        - { name: ruleId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RuleApprovalRequest' }
+      responses:
+        '200': { description: Rule decision state; pass reasons stay private }
+        '409': { $ref: '#/components/responses/Error' }
 components:
   securitySchemes:
     session: { type: http, scheme: bearer }
@@ -111,6 +229,60 @@ components:
         id: { type: string, minLength: 1 }
         shareUrl: { type: string, format: uri, pattern: '^https://' }
         expiresAt: { type: string, format: date-time }
+    GuestJoinRequest:
+      type: object
+      additionalProperties: false
+      required: [secret, displayName]
+      properties:
+        secret: { type: string, minLength: 1 }
+        displayName: { type: string, minLength: 1, maxLength: 80 }
+    AnswerInput:
+      type: object
+      additionalProperties: false
+      required: [topicKey]
+      properties:
+        topicKey: { type: string }
+        choiceKey: { type: [string, 'null'] }
+        lastTime: { type: [string, 'null'], maxLength: 500 }
+        acceptance: { type: [string, 'null'], enum: [fine, depends, not_ok, null] }
+        note: { type: [string, 'null'], maxLength: 500 }
+        nonNegotiable: { type: boolean }
+    AnswerSubmission:
+      type: object
+      additionalProperties: false
+      required: [roundVersion, answers]
+      properties:
+        roundVersion: { type: integer, minimum: 1 }
+        answers: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/AnswerInput' } }
+    ConsentSubmission:
+      type: object
+      additionalProperties: false
+      required: [roundVersion, consented]
+      properties:
+        roundVersion: { type: integer, minimum: 1 }
+        consented: { type: boolean }
+    RuleCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [topicKey, text]
+      properties:
+        topicKey: { type: string }
+        text: { type: string, minLength: 1, maxLength: 500 }
+    RuleEditRequest:
+      type: object
+      additionalProperties: false
+      required: [ruleVersion, text]
+      properties:
+        ruleVersion: { type: integer, minimum: 1 }
+        text: { type: string, minLength: 1, maxLength: 500 }
+    RuleApprovalRequest:
+      type: object
+      additionalProperties: false
+      required: [ruleVersion, decision]
+      properties:
+        ruleVersion: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [approve, pass] }
+        reason: { type: [string, 'null'], maxLength: 500 }
     Failure:
       type: object
       additionalProperties: false

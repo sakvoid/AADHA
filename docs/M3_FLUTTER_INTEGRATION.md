@@ -23,8 +23,9 @@ feature controllers, repositories, routing, and API clients live outside it.
 - `core/config/` reads `AADHA_API_BASE_URL` and `AADHA_DEMO` from Dart defines.
 - `features/auth/` provides OTP request/verification and session token state.
 - `features/profile/` provides profile and preference repositories/controllers.
-- `features/discovery/` provides location search, filtered discovery, and saved
-  listing repositories/controllers.
+- `features/discovery/` provides location search, filtered discovery, saved
+  listing repositories/controllers, cursor paging, stale-response protection,
+  optimistic save rollback, demo listings, and owner listing management.
 - `features/tuesday/` provides round loading, private answers, consent,
   compatibility/conflict mapping, participation, and house-rule approvals.
 - `core/sharing/` uses `NoopShareAdapter` only in demo mode and native Android /
@@ -66,7 +67,20 @@ The following checks are run in this repository's current state:
 iOS is validated by the `ios` job in `.github/workflows/ci.yml` on macOS using
 `flutter build ios --simulator --debug --no-codesign`.
 
-Next integration note: the Dart `M3Intent.name` values are camelCase for
-multiword cases, while FastAPI expects `need_room`, `have_room`,
-`rent_together`, and `found_someone`; the profile repository must use an
-explicit wire-value mapping when the M3 presentation is integrated.
+M3 wire notes:
+
+- `M3IntentWire` is the only intent mapping used by the live repository;
+  `need_room`, `have_room`, `rent_together`, and `found_someone` round-trip
+  explicitly.
+- `GET /v1/locations` and `GET /v1/preferences/topics` return `{items: [...]}`.
+- `GET /v1/me/saved-listings` returns live cards plus `unavailableSavedIds`;
+  unavailable IDs contain no listing details and may be removed.
+- `GET /v1/me/listings` is owner-only and returns the caller's draft, live, and
+  closed listings, including household preferences for editing.
+- The launch catalogue covers Bengaluru, Pune, Mangaluru, Hyderabad, Chennai,
+  Kochi, New Delhi, and Mumbai with reviewed localities; this is not an
+  India-wide availability claim.
+
+The requested eleven-file AI Studio M3 export is not present in the newest
+`Downloads/aadha.zip`, so no M3 presentation files have been generated or
+imported. The contract and data layer are ready for that exact export.

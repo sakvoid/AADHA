@@ -118,6 +118,17 @@ LOCATIONS: tuple[Location, ...] = (
     Location("mum", "Mumbai", "IN-MH", ("Andheri", "Powai", "Bandra"), (), ("400053", "400076")),
 )
 
+# This is an intentionally extensible launch catalogue, not an India-wide
+# availability claim. Add reviewed destinations here as coverage expands.
+PREFERENCE_TOPICS: tuple[dict, ...] = (
+    {"topicKey": "sleep", "label": "Sleep and quiet hours", "doesOptions": {"early_sleeper": "Sleeps early", "late_sleeper": "Sleeps late", "flexible": "Flexible"}, "acceptsOptions": {"quiet_after_10": "Quiet after 10 pm", "quiet_after_11": "Quiet after 11 pm", "flexible": "Flexible"}},
+    {"topicKey": "pets", "label": "Pets", "doesOptions": {"no_pets": "No pets", "cats": "Has cats", "dogs": "Has dogs"}, "acceptsOptions": {"no_pets": "No pets", "cats_ok": "Cats are okay", "dogs_ok": "Dogs are okay"}},
+    {"topicKey": "smoking", "label": "Smoking", "doesOptions": {"no_smoking": "Does not smoke", "smokes_outside": "Smokes outside", "smokes_home": "Smokes at home"}, "acceptsOptions": {"no_smoking": "No smoking", "outside_ok": "Outside smoking is okay", "flexible": "Flexible"}},
+    {"topicKey": "cleaning", "label": "Cleaning", "doesOptions": {"daily": "Cleans daily", "weekly": "Cleans weekly", "relaxed": "Relaxed about cleaning"}, "acceptsOptions": {"daily": "Daily cleaning", "weekly": "Weekly cleaning", "relaxed": "Relaxed"}},
+    {"topicKey": "guests", "label": "Guests", "doesOptions": {"rare_guests": "Rare guests", "regular_guests": "Regular guests", "overnight": "Overnight guests"}, "acceptsOptions": {"rare_guests": "Rare guests okay", "regular_guests": "Regular guests okay", "overnight": "Overnight guests okay"}},
+    {"topicKey": "noise", "label": "Noise", "doesOptions": {"quiet": "Usually quiet", "moderate": "Moderate noise", "social": "Social home"}, "acceptsOptions": {"quiet": "Quiet home", "moderate": "Moderate noise okay", "social": "Social home okay"}},
+)
+
 
 class M3Store:
     def __init__(self):
@@ -215,15 +226,24 @@ class M3Store:
                 matches.append(self._location_view(location))
         return matches
 
+    def preference_topics(self) -> list[dict]:
+        return [dict(topic, doesOptions=dict(topic["doesOptions"]), acceptsOptions=dict(topic["acceptsOptions"])) for topic in PREFERENCE_TOPICS]
+
+    def owner_listings(self, identity: Identity) -> dict:
+        self._require_adult(identity)
+        listings = [listing for listing in self.listings.values() if listing.owner_id == identity.user_id]
+        listings.sort(key=lambda listing: listing.created_at, reverse=True)
+        return {"items": [self._listing_view(listing, identity) for listing in listings]}
+
     def create_listing(self, identity: Identity, body: dict) -> dict:
         self._require_adult(identity)
-        self._validate_location(body["city"], body["stateCode"], body["locality"])
+        location = self._canonical_location(body["city"], body["stateCode"], body["locality"])
         listing = Listing(
             id=f"listing_{uuid4().hex}",
             owner_id=identity.user_id,
             locality=body["locality"].strip(),
-            city=body["city"].strip(),
-            state_code=body["stateCode"].strip(),
+            city=location.city,
+            state_code=location.state_code,
             room_type=body["roomType"],
             available_from=body["availableFrom"],
             residents=body["residents"],
@@ -237,17 +257,20 @@ class M3Store:
 
     def update_listing(self, listing_id: str, identity: Identity, body: dict) -> dict:
         listing = self._owned_listing(listing_id, identity)
+        if listing.status == "closed":
+            raise ApiError(409, "listing_closed")
         if listing.revision != body["revision"]:
             raise ApiError(409, "stale_revision")
-        if body.get("availableFrom") is not None:
+        fields = body.get("_fields_set", set(body))
+        if "availableFrom" in fields and body["availableFrom"] is not None:
             listing.available_from = body["availableFrom"]
-        if "description" in body:
+        if "description" in fields:
             listing.description = body["description"]
-        if body.get("monthlyItems") is not None:
+        if "monthlyItems" in fields and body["monthlyItems"] is not None:
             listing.monthly_items = self._cost_items(body["monthlyItems"])
-        if body.get("upfrontItems") is not None:
+        if "upfrontItems" in fields and body["upfrontItems"] is not None:
             listing.upfront_items = self._cost_items(body["upfrontItems"])
-        if body.get("householdPreferences") is not None:
+        if "householdPreferences" in fields and body["householdPreferences"] is not None:
             listing.household_preferences = self._preferences(body["householdPreferences"])
         listing.revision += 1
         if listing.status == "live":
@@ -322,11 +345,14 @@ class M3Store:
 
     def saved_listings(self, identity: Identity) -> dict:
         items = []
+        unavailable = []
         for listing_id in self.saved.get(identity.user_id, set()):
             listing = self.listings.get(listing_id)
-            if listing is not None:
-                items.append(self._listing_card(listing, self._preference_match(self._profile(identity).preferences, listing.household_preferences)))
-        return {"items": items}
+            if listing is None or listing.status != "live":
+                unavailable.append(listing_id)
+                continue
+            items.append(self._listing_card(listing, self._preference_match(self._profile(identity).preferences, listing.household_preferences)))
+        return {"items": items, "unavailableSavedIds": sorted(unavailable)}
 
     def _seed_fictional_listing(self) -> None:
         listing = Listing(
@@ -367,13 +393,19 @@ class M3Store:
         return listing
 
     def _validate_location(self, city: str, state_code: str, locality: str) -> None:
-        if not any(
-            location.city.lower() == city.lower()
-            and location.state_code.upper() == state_code.upper()
-            and any(locality.lower() == value.lower() for value in location.localities)
-            for location in LOCATIONS
-        ):
-            raise ApiError(422, "unsupported_destination")
+        self._canonical_location(city, state_code, locality)
+
+    def _canonical_location(self, city: str, state_code: str, locality: str) -> Location:
+        city_value = city.strip().lower()
+        locality_value = locality.strip().lower()
+        for location in LOCATIONS:
+            if (
+            location.state_code.upper() == state_code.strip().upper()
+            and (location.city.lower() == city_value or city_value in {alias.lower() for alias in location.aliases})
+            and (locality_value in {value.lower() for value in location.localities} or locality_value in {pin.lower() for pin in location.pin_codes})
+            ):
+                return location
+        raise ApiError(422, "unsupported_destination")
 
     def _cost_items(self, items: list[dict]) -> list[CostItem]:
         return [CostItem(item["key"], item.get("amountPaise")) for item in items]
@@ -424,8 +456,7 @@ class M3Store:
         for topic, seeker_preference in seeker.items():
             household_preference = household.get(topic)
             if household_preference is None or household_preference.does_key is None or seeker_preference.accepts_key is None:
-                if seeker_preference.hard_limit:
-                    needs_details = True
+                needs_details = True
                 continue
             if seeker_preference.accepts_key == household_preference.does_key:
                 reasons.append(f"{topic}: aligned")
@@ -466,7 +497,7 @@ class M3Store:
         }
 
     def _listing_view(self, listing: Listing, identity: Identity) -> dict:
-        return {
+        view = {
             "id": listing.id,
             "revision": listing.revision,
             "status": listing.status,
@@ -485,6 +516,12 @@ class M3Store:
             "canEdit": listing.owner_id == identity.user_id,
             "confirmedAt": listing.confirmed_at,
         }
+        if listing.owner_id == identity.user_id:
+            view["householdPreferences"] = [
+                {"topicKey": preference.topic_key, "doesKey": preference.does_key, "acceptsKey": preference.accepts_key, "hardLimit": preference.hard_limit, "note": preference.note}
+                for preference in listing.household_preferences.values()
+            ]
+        return view
 
     def _listing_card(self, listing: Listing, match: dict) -> dict:
         return {

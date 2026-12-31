@@ -19,14 +19,16 @@ class ProfileRepository {
       '/v1/me/profile',
       body: {
         'displayName': displayName,
-        'intent': intent.name,
+        'intent': intent.wireName,
         'homeCity': homeCity,
         'moveInDate': moveInDate?.toIso8601String().split('T').first,
       },
     );
   }
 
-  Future<Map<String, dynamic>> updatePreferences(List<M3Preference> preferences) {
+  Future<Map<String, dynamic>> updatePreferences(
+    List<M3Preference> preferences,
+  ) {
     return _api.send(
       'PUT',
       '/v1/me/preferences',

@@ -61,5 +61,10 @@
     "404": {"code": "unavailable"},
     "409": {"code": "stale_revision"},
     "429": {"code": "rate_limited"}
+  },
+  "m3": {
+    "intentWireValues": ["need_room", "have_room", "rent_together", "found_someone"],
+    "preferenceTopics": {"items": [{"topicKey": "sleep", "label": "Sleep and quiet hours"}, {"topicKey": "pets", "label": "Pets"}, {"topicKey": "smoking", "label": "Smoking"}, {"topicKey": "cleaning", "label": "Cleaning"}, {"topicKey": "guests", "label": "Guests"}, {"topicKey": "noise", "label": "Noise"}]},
+    "savedListings": {"items": [], "unavailableSavedIds": ["listing_closed_demo"]}
   }
 }

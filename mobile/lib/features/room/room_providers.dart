@@ -9,9 +9,12 @@ import 'package:shared_living/core/sharing/share_adapter.dart';
 import 'demo_room_api.dart';
 import 'room_controller.dart';
 
-final appConfigProvider = Provider<AppConfig>((ref) => AppConfig.fromEnvironment());
+final appConfigProvider = Provider<AppConfig>(
+  (ref) => AppConfig.fromEnvironment(),
+);
 
 final sessionTokenProvider = StateProvider<String?>((ref) => null);
+final sessionExpiryProvider = StateProvider<DateTime?>((ref) => null);
 
 final apiClientProvider = Provider<AadhaApiClient>((ref) {
   final config = ref.watch(appConfigProvider);
@@ -37,8 +40,8 @@ final shareAdapterProvider = Provider<ShareAdapter>((ref) {
 
 final roomControllerProvider =
     StateNotifierProvider.autoDispose<RoomController, RoomUi>((ref) {
-  return RoomController(
-    api: ref.watch(roomApiProvider),
-    shareAdapter: ref.watch(shareAdapterProvider),
-  );
-});
+      return RoomController(
+        api: ref.watch(roomApiProvider),
+        shareAdapter: ref.watch(shareAdapterProvider),
+      );
+    });

@@ -239,6 +239,11 @@ paths:
       parameters:
         - { name: query, in: query, required: false, schema: { type: string } }
       responses: { '200': { description: Nationwide destination choices } }
+  /v1/preferences/topics:
+    get:
+      operationId: listPreferenceTopics
+      security: []
+      responses: { '200': { description: Stable personal and household preference topics } }
   /v1/discovery:
     get:
       operationId: discoverListings
@@ -305,7 +310,11 @@ paths:
   /v1/me/saved-listings:
     get:
       operationId: readSavedListings
-      responses: { '200': { description: Saved listing cards } }
+      responses: { '200': { description: Live saved listing cards and unavailableSavedIds } }
+  /v1/me/listings:
+    get:
+      operationId: readMyListings
+      responses: { '200': { description: Owner-only draft, live, and closed listings } }
 components:
   securitySchemes:
     session: { type: http, scheme: bearer }

@@ -264,6 +264,11 @@ def search_locations(
     return {"items": store.search_locations(query)}
 
 
+@app.get("/v1/preferences/topics")
+def preference_topics(store: M3Store = Depends(get_m3_store)) -> dict:
+    return {"items": store.preference_topics()}
+
+
 @app.get("/v1/discovery")
 def discover_listings(
     query: DiscoveryQuery = Depends(),
@@ -298,7 +303,9 @@ def update_listing(
     identity: Identity = Depends(get_current_identity),
     store: M3Store = Depends(get_m3_store),
 ) -> dict:
-    return store.update_listing(listing_id, identity, body.model_dump())
+    payload = body.model_dump()
+    payload["_fields_set"] = body.model_fields_set
+    return store.update_listing(listing_id, identity, payload)
 
 
 @app.post("/v1/listings/{listing_id}/publish")
@@ -343,4 +350,12 @@ def read_saved_listings(
     store: M3Store = Depends(get_m3_store),
 ) -> dict:
     return store.saved_listings(identity)
+
+
+@app.get("/v1/me/listings")
+def read_my_listings(
+    identity: Identity = Depends(get_current_identity),
+    store: M3Store = Depends(get_m3_store),
+) -> dict:
+    return store.owner_listings(identity)
 

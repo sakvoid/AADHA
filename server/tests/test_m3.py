@@ -205,3 +205,76 @@ def test_non_owner_cannot_edit_listing():
     )
     assert response.status_code == 403
     assert response.json() == {"code": "forbidden"}
+
+
+def test_preferences_topics_are_stable_and_location_search_supports_alias_and_pin():
+    topics = client.get("/v1/preferences/topics")
+    assert topics.status_code == 200
+    by_key = {item["topicKey"]: item for item in topics.json()["items"]}
+    assert set(by_key) == {"sleep", "pets", "smoking", "cleaning", "guests", "noise"}
+    assert "cats_ok" in by_key["pets"]["acceptsOptions"]
+    assert client.get("/v1/locations", params={"query": "560066"}).json()["items"][0]["city"] == "Bengaluru"
+    assert client.get("/v1/locations", params={"query": "Mangalore"}).json()["items"][0]["city"] == "Mangaluru"
+
+
+def test_patch_preserves_omitted_description_and_allows_explicit_clear():
+    listing = create_and_publish()
+    changed = client.patch(
+        f"/v1/listings/{listing['id']}",
+        headers=auth(),
+        json={"revision": listing["revision"], "description": "Updated description"},
+    )
+    assert changed.status_code == 200
+    omitted = client.patch(
+        f"/v1/listings/{listing['id']}",
+        headers=auth(),
+        json={"revision": changed.json()["revision"]},
+    )
+    assert omitted.status_code == 200
+    assert omitted.json()["description"] == "Updated description"
+    cleared = client.patch(
+        f"/v1/listings/{listing['id']}",
+        headers=auth(),
+        json={"revision": omitted.json()["revision"], "description": None},
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["description"] is None
+    stale = client.patch(
+        f"/v1/listings/{listing['id']}",
+        headers=auth(),
+        json={"revision": listing["revision"], "description": "stale"},
+    )
+    assert stale.status_code == 409
+    assert stale.json() == {"code": "stale_revision"}
+
+
+def test_closed_saved_listing_is_redacted_but_removable():
+    listing = create_and_publish()
+    assert client.post(f"/v1/listings/{listing['id']}/save", headers=auth("demo-viewer")).status_code == 200
+    assert client.post(f"/v1/listings/{listing['id']}/close", headers=auth()).status_code == 200
+    saved = client.get("/v1/me/saved-listings", headers=auth("demo-viewer"))
+    assert saved.status_code == 200
+    assert saved.json()["items"] == []
+    assert listing["id"] in saved.json()["unavailableSavedIds"]
+    removed = client.delete(f"/v1/listings/{listing['id']}/save", headers=auth("demo-viewer"))
+    assert removed.status_code == 200
+    assert client.get("/v1/me/saved-listings", headers=auth("demo-viewer")).json()["unavailableSavedIds"] == []
+    closed_patch = client.patch(
+        f"/v1/listings/{listing['id']}", headers=auth(), json={"revision": listing["revision"], "description": "nope"}
+    )
+    assert closed_patch.status_code == 409
+    assert closed_patch.json() == {"code": "listing_closed"}
+
+
+def test_private_household_preferences_are_only_returned_to_owner_and_missing_match_is_not_eligible():
+    listing = create_and_publish(listing_payload(householdPreferences=[{"topicKey": "noise", "acceptsKey": "quiet", "hardLimit": False, "note": "private note"}]))
+    public = client.get(f"/v1/listings/{listing['id']}", headers=auth("demo-viewer"))
+    assert public.status_code == 200
+    assert "householdPreferences" not in public.json()
+    owner = client.get(f"/v1/listings/{listing['id']}", headers=auth())
+    assert owner.status_code == 200
+    assert owner.json()["householdPreferences"][0]["note"] == "private note"
+    client.put("/v1/me/preferences", headers=auth("demo-viewer"), json={"preferences": [{"topicKey": "noise", "acceptsKey": "quiet"}]})
+    discovery = client.get("/v1/discovery", headers=auth("demo-viewer"), params={"city": "Pune"})
+    card = next(item for item in discovery.json()["items"] if item["id"] == listing["id"])
+    assert card["matchStatus"] == "needs_details"

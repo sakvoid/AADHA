@@ -1,0 +1,65 @@
+{
+  "host": {
+    "id": "room_pune_01",
+    "revision": 3,
+    "locality": "Baner",
+    "city": "Pune",
+    "stateCode": "IN-MH",
+    "roomType": "private_3bhk",
+    "residents": 2,
+    "monthlyItems": [
+      {"key": "rent", "amountPaise": 1550000},
+      {"key": "maintenance", "amountPaise": 80000},
+      {"key": "cook_cleaner", "amountPaise": 90000},
+      {"key": "utilities", "amountPaise": 70000}
+    ],
+    "upfrontItems": [
+      {"key": "first_month", "amountPaise": 1790000},
+      {"key": "refundable_deposit", "amountPaise": 4500000},
+      {"key": "setup", "amountPaise": 500000}
+    ],
+    "monthlyPaise": 1790000,
+    "moveInPaise": 6790000,
+    "canInvite": true
+  },
+  "viewer": {
+    "id": "room_pune_01",
+    "revision": 3,
+    "locality": "Baner",
+    "city": "Pune",
+    "stateCode": "IN-MH",
+    "roomType": "private_3bhk",
+    "residents": 2,
+    "monthlyItems": [
+      {"key": "rent", "amountPaise": 1550000},
+      {"key": "maintenance", "amountPaise": 80000},
+      {"key": "cook_cleaner", "amountPaise": 90000},
+      {"key": "utilities", "amountPaise": 70000}
+    ],
+    "upfrontItems": [
+      {"key": "first_month", "amountPaise": 1790000},
+      {"key": "refundable_deposit", "amountPaise": 4500000},
+      {"key": "setup", "amountPaise": 500000}
+    ],
+    "monthlyPaise": 1790000,
+    "moveInPaise": 6790000,
+    "canInvite": false
+  },
+  "depositUnknown": {
+    "monthlyPaise": 1790000,
+    "moveInPaise": null,
+    "upfrontItems": [
+      {"key": "first_month", "amountPaise": 1790000},
+      {"key": "refundable_deposit", "amountPaise": null},
+      {"key": "setup", "amountPaise": 500000}
+    ]
+  },
+  "request": {"roomRevision": 3},
+  "errors": {
+    "401": {"code": "sign_in_required"},
+    "403": {"code": "forbidden"},
+    "404": {"code": "unavailable"},
+    "409": {"code": "stale_revision"},
+    "429": {"code": "rate_limited"}
+  }
+}

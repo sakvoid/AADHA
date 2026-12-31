@@ -1,0 +1,121 @@
+openapi: 3.1.0
+info:
+  title: AADHA room and invite API
+  version: 0.1.0
+  description: >
+    M1 interface. The server authorises each operation. All amounts are per
+    person in integer INR paise. A null amount means unknown.
+security:
+  - session: []
+paths:
+  /v1/rooms/{roomId}:
+    parameters:
+      - $ref: '#/components/parameters/RoomId'
+    get:
+      operationId: readRoom
+      responses:
+        '200':
+          description: Room visible to this caller.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /v1/rooms/{roomId}/invites:
+    parameters:
+      - $ref: '#/components/parameters/RoomId'
+    post:
+      operationId: issueInvite
+      description: >
+        Only an authorised adult host may issue a one-use invitation for a
+        live room. Recheck revision and access in one transaction. Return the
+        opaque secret once, never log it and store only its digest.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteRequest'
+      responses:
+        '201':
+          description: Private invitation valid for 48 hours.
+          headers:
+            Cache-Control:
+              required: true
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: http, scheme: bearer }
+  parameters:
+    RoomId:
+      name: roomId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1 }
+  responses:
+    Error:
+      description: Safe public error code. No sensitive data or stack traces.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Failure'
+  schemas:
+    Amount: { type: [integer, 'null'], minimum: 0 }
+    CostItem:
+      type: object
+      additionalProperties: false
+      required: [key, amountPaise]
+      properties:
+        key: { type: string, minLength: 1 }
+        amountPaise: { $ref: '#/components/schemas/Amount' }
+    Room:
+      type: object
+      additionalProperties: false
+      required: [id, revision, locality, city, stateCode, roomType, residents, monthlyItems, upfrontItems, monthlyPaise, moveInPaise, canInvite]
+      properties:
+        id: { type: string, minLength: 1 }
+        revision: { type: integer, minimum: 1 }
+        locality: { type: string, minLength: 1 }
+        city: { type: string, minLength: 1 }
+        stateCode: { type: string, minLength: 1 }
+        roomType: { type: string, minLength: 1 }
+        residents: { type: integer, minimum: 0 }
+        monthlyItems: { type: array, minItems: 1, items: { $ref: '#/components/schemas/CostItem' } }
+        upfrontItems: { type: array, minItems: 1, items: { $ref: '#/components/schemas/CostItem' } }
+        monthlyPaise: { $ref: '#/components/schemas/Amount' }
+        moveInPaise: { $ref: '#/components/schemas/Amount' }
+        canInvite: { type: boolean }
+    InviteRequest:
+      type: object
+      additionalProperties: false
+      required: [roomRevision]
+      properties:
+        roomRevision: { type: integer, minimum: 1 }
+    Invite:
+      type: object
+      additionalProperties: false
+      required: [id, shareUrl, expiresAt]
+      properties:
+        id: { type: string, minLength: 1 }
+        shareUrl: { type: string, format: uri, pattern: '^https://' }
+        expiresAt: { type: string, format: date-time }
+    Failure:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [sign_in_required, forbidden, unavailable, stale_revision, rate_limited]

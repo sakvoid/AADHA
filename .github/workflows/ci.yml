@@ -38,6 +38,7 @@ jobs:
         run: |
           java -version
           flutter doctor -v
+          chmod +x android/gradlew
           ./android/gradlew --version
       - run: flutter pub get
       - run: flutter analyze

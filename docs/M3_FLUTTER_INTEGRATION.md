@@ -65,3 +65,8 @@ The following checks are run in this repository's current state:
 
 iOS is validated by the `ios` job in `.github/workflows/ci.yml` on macOS using
 `flutter build ios --simulator --debug --no-codesign`.
+
+Next integration note: the Dart `M3Intent.name` values are camelCase for
+multiword cases, while FastAPI expects `need_room`, `have_room`,
+`rent_together`, and `found_someone`; the profile repository must use an
+explicit wire-value mapping when the M3 presentation is integrated.

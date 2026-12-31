@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_living/contracts/room_ui.dart';
+import 'package:shared_living/core/routing/app_router.dart';
 
 import 'room_providers.dart';
 import 'package:shared_living/presentation/room/room_screen.dart';
@@ -44,6 +45,11 @@ class _RoomRouteState extends ConsumerState<RoomRoute> {
               controller.reviewInvite();
             case RoomAction.shareInvite:
               unawaited(controller.shareInvite());
+            case RoomAction.openTuesday:
+              Navigator.of(context).pushNamed(
+                AppRoutes.tuesday,
+                arguments: const {'roomId': 'room_pune_01'},
+              );
             case RoomAction.retry:
               unawaited(controller.load());
           }

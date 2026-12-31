@@ -37,7 +37,7 @@ class DemoRoomApi implements RoomApi {
     await Future<void>.delayed(const Duration(milliseconds: 180));
     return InvitePayload(
       id: 'invite_demo',
-      shareUrl: 'https://example.invalid/join#fictional-test-only',
+      shareUrl: 'https://example.invalid/join/invite_demo#fictional-test-only',
       expiresAt: DateTime.now().toUtc().add(const Duration(hours: 48)),
     );
   }

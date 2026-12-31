@@ -69,11 +69,14 @@ def test_answers_are_private_until_all_participants_consent():
     }
     assert host_view["revealedAnswers"] == []
     assert len(host_view["ownAnswers"]) == 5
+    assert host_view["ownSubmitted"] is True
+    assert host_view["ownConsent"] is None
 
     viewer_view = client.get(f"/v1/comparisons/{round_id}", headers=auth("demo-viewer"))
     assert viewer_view.status_code == 200
     assert viewer_view.json()["ownAnswers"] == []
     assert viewer_view.json()["revealedAnswers"] == []
+    assert viewer_view.json()["ownSubmitted"] is False
 
     updated = submit(round_id, "demo-viewer", version, different=True)
     assert updated["version"] == 2
@@ -132,6 +135,7 @@ def test_guest_preview_does_not_consume_invite_and_join_requires_approval():
         json={"roomRevision": 3},
     ).json()
     invite_id = issued["id"]
+    assert f"/join/{invite_id}#" in issued["shareUrl"]
     secret = issued["shareUrl"].split("#", 1)[1]
 
     preview = client.get(
@@ -148,6 +152,17 @@ def test_guest_preview_does_not_consume_invite_and_join_requires_approval():
     assert joined.status_code == 201
     guest = joined.json()
     assert guest["status"] == "pending_approval"
+
+    pending = client.get(
+        "/v1/rooms/room_pune_01/participants/pending",
+        headers=auth("demo-host"),
+    )
+    assert pending.status_code == 200
+    assert pending.json()["items"] == [{
+        "participantId": guest["participantId"],
+        "displayName": "Meera",
+        "status": "pending_approval",
+    }]
 
     replay = client.post(
         f"/v1/guest/invites/{invite_id}/join",
@@ -177,6 +192,13 @@ def test_guest_preview_does_not_consume_invite_and_join_requires_approval():
         participant["id"] for participant in guest_round.json()["participants"]
     }
 
+    current = client.get(
+        "/v1/rooms/room_pune_01/comparisons/current",
+        headers={"Authorization": f"Bearer {guest['guestSessionToken']}"},
+    )
+    assert current.status_code == 200
+    assert current.json()["id"] == guest_round.json()["id"]
+
 
 def test_rule_approvals_reset_on_edit_and_stale_votes_are_rejected():
     round_id, version = create_round()
@@ -205,6 +227,14 @@ def test_rule_approvals_reset_on_edit_and_stale_votes_are_rejected():
     )
     assert first_approval.status_code == 200
     assert first_approval.json()["approvals"] == 1
+
+    missing_reason = client.post(
+        f"/v1/comparison-rules/{rule['id']}/approval",
+        headers=auth("demo-viewer"),
+        json={"ruleVersion": 1, "decision": "pass"},
+    )
+    assert missing_reason.status_code == 422
+    assert missing_reason.json() == {"code": "pass_reason_required"}
 
     edited = client.patch(
         f"/v1/comparison-rules/{rule['id']}",

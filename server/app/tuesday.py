@@ -226,6 +226,8 @@ class TuesdayStore:
                     ),
                     "requiredConsent": len(comparison.participants),
                 },
+                "ownSubmitted": identity.user_id in comparison.submitted,
+                "ownConsent": comparison.consents.get(identity.user_id),
                 "ownAnswers": [
                     _answer_dict(answer)
                     for answer in comparison.answers.get(identity.user_id, {}).values()
@@ -249,6 +251,30 @@ class TuesdayStore:
                 result["compatibility"] = self._compatibility(comparison)
                 result["rules"] = [self._rule_view(rule, identity.user_id) for rule in comparison.rules.values()]
             return result
+
+    def pending_participants(self, room_id: str, identity: Identity) -> dict:
+        with self._lock:
+            self._require_host(room_id, identity)
+            return {
+                "items": [
+                    {
+                        "participantId": session.participant_id,
+                        "displayName": session.display_name,
+                        "status": "pending_approval",
+                    }
+                    for session in self.guest_sessions.values()
+                    if session.room_id == room_id and not session.approved
+                ]
+            }
+
+    def current_round(self, room_id: str, identity: Identity) -> dict:
+        with self._lock:
+            self._require_member(room_id, identity)
+            rounds = [round for round in self.rounds.values() if round.room_id == room_id]
+            if not rounds:
+                raise ApiError(404, "round_not_found")
+            comparison = rounds[-1]
+            return self.render_round(comparison.id, identity)
 
     def submit_answers(
         self,

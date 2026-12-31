@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:shared_living/features/room/room_route.dart';
 import 'package:shared_living/features/shared/feature_placeholder.dart';
+import 'package:shared_living/features/tuesday/tuesday_route.dart';
 
 abstract final class AppRoutes {
   static const room = '/room';
@@ -43,10 +44,15 @@ abstract final class AppRouter {
         );
       case AppRoutes.tuesday:
         return MaterialPageRoute<void>(
-          builder: (_) => const FeaturePlaceholder(
-            title: 'Tuesday Test',
-            message: 'The M2 controller is connected to the API. The reviewed presentation will be integrated next.',
-          ),
+          settings: settings,
+          builder: (_) {
+            final arguments = settings.arguments;
+            final map = arguments is Map<String, String> ? arguments : const <String, String>{};
+            return TuesdayRoute(
+              roomId: map['roomId'] ?? 'room_pune_01',
+              roundId: map['roundId'],
+            );
+          },
         );
       default:
         return MaterialPageRoute<void>(builder: (_) => const RoomRoute());

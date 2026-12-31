@@ -409,6 +409,13 @@ class _RoomSummaryViewState extends State<RoomSummaryView> {
                 onPressed: () => widget.onAction(RoomAction.reviewInvite),
               ),
             ],
+            const SizedBox(height: 10),
+            AadhaButton(
+              label: 'Try the Tuesday Test',
+              leadingIcon: Icons.handshake_outlined,
+              variant: AadhaButtonVariant.ghost,
+              onPressed: () => widget.onAction(RoomAction.openTuesday),
+            ),
           ],
         ),
       ],

@@ -50,6 +50,7 @@ def test_host_invite_has_private_secret_only_in_response_and_no_store_plaintext(
     body = response.json()
     assert body["shareUrl"].startswith("https://")
     assert body["id"].startswith("invite_")
+    assert f"/join/{body['id']}#" in body["shareUrl"]
     secret = body["shareUrl"].split('#', 1)[1]
     stored = get_room_store().invites[body["id"]]
     assert secret not in stored.digest

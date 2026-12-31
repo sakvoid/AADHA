@@ -3,7 +3,7 @@ enum RoomPage { summary, costs, invite }
 
 enum RoomStatus { loading, ready, offline, unavailable }
 
-enum RoomAction { back, openCosts, reviewInvite, shareInvite, retry }
+enum RoomAction { back, openCosts, reviewInvite, shareInvite, openTuesday, retry }
 
 class CostLine {
   const CostLine(this.label, this.amount);

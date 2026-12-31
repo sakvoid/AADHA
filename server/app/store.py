@@ -106,7 +106,7 @@ class InMemoryRoomStore:
         )
         return {
             "id": invite_id,
-            "shareUrl": f"{settings.app_base_url}/join#{secret}",
+            "shareUrl": f"{settings.app_base_url}/join/{invite_id}#{secret}",
             "expiresAt": expires_at,
         }
 

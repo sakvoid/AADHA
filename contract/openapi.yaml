@@ -90,6 +90,14 @@ paths:
       responses:
         '200': { description: Approved participant }
         '403': { $ref: '#/components/responses/Error' }
+  /v1/rooms/{roomId}/participants/pending:
+    get:
+      operationId: listPendingParticipants
+      parameters:
+        - { name: roomId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Host-visible pending participant summaries }
+        '403': { $ref: '#/components/responses/Error' }
   /v1/rooms/{roomId}/comparisons:
     post:
       operationId: createComparison
@@ -106,6 +114,15 @@ paths:
         - { name: roundId, in: path, required: true, schema: { type: string } }
       responses:
         '200': { description: Caller-filtered round state }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/rooms/{roomId}/comparisons/current:
+    get:
+      operationId: readCurrentComparison
+      parameters:
+        - { name: roomId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Latest participant-bound round for this caller }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
   /v1/comparisons/{roundId}/answers:

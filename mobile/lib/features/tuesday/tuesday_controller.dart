@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_living/contracts/tuesday_test.dart';
+import 'package:shared_living/core/api/api_failure.dart';
 
 import '../room/room_providers.dart';
 import 'tuesday_repository.dart';
 
-final tuesdayRepositoryProvider = Provider<TuesdayRepository>((ref) {
-  return TuesdayRepository(ref.watch(apiClientProvider));
+final tuesdayRepositoryProvider = Provider<TuesdayDataSource>((ref) {
+  final config = ref.watch(appConfigProvider);
+  return config.demoEnabled
+      ? DemoTuesdayRepository()
+      : TuesdayRepository(ref.watch(apiClientProvider));
 });
 
 final tuesdayControllerProvider =
@@ -18,6 +22,83 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
       : super(const TuesdayUiState(page: TuesdayPage.answering, status: TuesdayStatus.loading));
 
   final Ref _ref;
+
+  Future<void> open({required String roomId, String? roundId}) async {
+    if (roundId != null && roundId.isNotEmpty) {
+      return load(roundId);
+    }
+    state = const TuesdayUiState(
+      page: TuesdayPage.answering,
+      status: TuesdayStatus.loading,
+    );
+    try {
+      final created = await _ref.read(tuesdayRepositoryProvider).createRound(roomId);
+      state = _map(created);
+    } catch (_) {
+      state = const TuesdayUiState(
+        page: TuesdayPage.answering,
+        status: TuesdayStatus.offline,
+        feedback: 'The comparison could not be started. Try again.',
+      );
+    }
+  }
+
+  Future<void> previewInvite(String inviteId) async {
+    try {
+      final preview = await _ref.read(tuesdayRepositoryProvider).previewInvite(inviteId);
+      state = TuesdayUiState(
+        page: TuesdayPage.invitePreview,
+        status: TuesdayStatus.ready,
+        inviteId: preview['id'] as String? ?? inviteId,
+        inviteExpiresAt: _date(preview['expiresAt']),
+        requiresHostApproval: preview['requiresHostApproval'] as bool? ?? false,
+      );
+    } catch (_) {
+      state = const TuesdayUiState(
+        page: TuesdayPage.invitePreview,
+        status: TuesdayStatus.unavailable,
+        feedback: 'This invite is unavailable or has expired.',
+      );
+    }
+  }
+
+  Future<void> joinInvite({
+    required String inviteId,
+    required String secret,
+    required String displayName,
+  }) async {
+    try {
+      final joined = await _ref.read(tuesdayRepositoryProvider).joinInvite(
+            inviteId: inviteId,
+            secret: secret,
+            displayName: displayName,
+          );
+      final token = joined['guestSessionToken'] as String?;
+      if (token != null) _ref.read(sessionTokenProvider.notifier).state = token;
+      state = TuesdayUiState(
+        page: TuesdayPage.join,
+        status: TuesdayStatus.pendingApproval,
+        pendingParticipantId: joined['participantId'] as String?,
+        feedback: 'Your request is waiting for host approval.',
+      );
+    } catch (_) {
+      state = const TuesdayUiState(
+        page: TuesdayPage.join,
+        status: TuesdayStatus.unavailable,
+        feedback: 'This invite could not be joined.',
+      );
+    }
+  }
+
+  Future<void> approveParticipant({
+    required String roomId,
+    required String participantId,
+  }) async {
+    await _ref.read(tuesdayRepositoryProvider).approveParticipant(
+          roomId: roomId,
+          participantId: participantId,
+        );
+  }
 
   Future<void> load(String roundId) async {
     state = const TuesdayUiState(page: TuesdayPage.answering, status: TuesdayStatus.loading);
@@ -43,7 +124,10 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
             roundVersion: version,
             answers: answers,
           ));
-    } catch (_) {
+    } catch (error) {
+      if (error is ApiFailure && error.code == 'stale_round') {
+        return load(roundId);
+      }
       state = _copy(
         status: TuesdayStatus.offline,
         feedback: 'Your answers could not be saved. Try again.',
@@ -62,7 +146,10 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
             roundVersion: version,
             consented: consented,
           ));
-    } catch (_) {
+    } catch (error) {
+      if (error is ApiFailure && error.code == 'stale_round') {
+        return load(roundId);
+      }
       state = _copy(
         status: TuesdayStatus.offline,
         feedback: 'Consent could not be updated. Try again.',
@@ -82,7 +169,11 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
             ),
       );
       state = _copy(status: TuesdayStatus.ready, rules: [...state.rules, rule]);
-    } catch (_) {
+    } catch (error) {
+      if (error is ApiFailure && error.code == 'stale_rule') {
+        final roundId = state.roundId;
+        if (roundId != null) return load(roundId);
+      }
       state = _copy(
         status: TuesdayStatus.offline,
         feedback: 'The house rule could not be created. Try again.',
@@ -104,10 +195,26 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
             ),
       );
       state = _copy(status: TuesdayStatus.ready, rules: _replaceRule(updated));
-    } catch (_) {
+    } catch (error) {
+      if (error is ApiFailure && error.code == 'stale_rule') {
+        final roundId = state.roundId;
+        if (roundId != null) return load(roundId);
+      }
       state = _copy(
         status: TuesdayStatus.offline,
         feedback: 'The house rule could not be edited. Try again.',
+      );
+    }
+  }
+
+  Future<void> advanceDemo() async {
+    if (!state.demoMode || state.roundId == null) return;
+    try {
+      state = _map(await _ref.read(tuesdayRepositoryProvider).advanceDemo(state.roundId!));
+    } catch (_) {
+      state = _copy(
+        status: TuesdayStatus.offline,
+        feedback: 'The demo household could not advance. Try again.',
       );
     }
   }
@@ -128,7 +235,11 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
             ),
       );
       state = _copy(status: TuesdayStatus.ready, rules: _replaceRule(updated));
-    } catch (_) {
+    } catch (error) {
+      if (error is ApiFailure && error.code == 'stale_rule') {
+        final roundId = state.roundId;
+        if (roundId != null) return load(roundId);
+      }
       state = _copy(
         status: TuesdayStatus.offline,
         feedback: 'The house rule decision could not be saved. Try again.',
@@ -187,18 +298,21 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
         })
         .toList(growable: false);
     return TuesdayUiState(
-      page: switch (rawStatus) {
-        'answering' => TuesdayPage.answering,
-        'review' => TuesdayPage.review,
-        'revealed' => TuesdayPage.comparison,
-        'incomplete' => TuesdayPage.review,
-        _ => TuesdayPage.answering,
-      },
+      page: rawStatus == 'revealed'
+          ? TuesdayPage.comparison
+          : (json['ownSubmitted'] as bool? ?? false)
+              ? ((json['ownConsent'] as bool?) == true
+                  ? TuesdayPage.waiting
+                  : TuesdayPage.review)
+              : TuesdayPage.answering,
       status: status,
       roundId: json['id'] as String?,
       roundVersion: json['version'] as int?,
       questions: questions,
       participants: participants,
+      ownSubmitted: json['ownSubmitted'] as bool? ?? false,
+      ownConsent: json['ownConsent'] as bool?,
+      demoMode: _ref.read(appConfigProvider).demoEnabled,
       progress: progress == null
           ? null
           : TuesdayProgress(
@@ -213,6 +327,9 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
       rules: rules,
     );
   }
+
+  DateTime? _date(Object? value) =>
+      value is String ? DateTime.tryParse(value) : value is DateTime ? value : null;
 
   Map<String, dynamic>? _mapObject(Object? value) =>
       value is Map<String, dynamic> ? value : null;
@@ -304,6 +421,10 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
       status: status,
       roundId: state.roundId,
       roundVersion: state.roundVersion,
+      inviteId: state.inviteId,
+      inviteExpiresAt: state.inviteExpiresAt,
+      requiresHostApproval: state.requiresHostApproval,
+      pendingParticipantId: state.pendingParticipantId,
       questions: state.questions,
       participants: state.participants,
       progress: state.progress,
@@ -311,6 +432,9 @@ class TuesdayController extends StateNotifier<TuesdayUiState> {
       revealedAnswers: state.revealedAnswers,
       compatibility: state.compatibility,
       rules: rules ?? state.rules,
+      ownSubmitted: state.ownSubmitted,
+      ownConsent: state.ownConsent,
+      demoMode: state.demoMode,
       feedback: feedback ?? state.feedback,
     );
   }

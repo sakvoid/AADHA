@@ -120,6 +120,15 @@ def approve_participant(
     return store.approve_guest(room_id, participant_id, identity)
 
 
+@app.get("/v1/rooms/{room_id}/participants/pending")
+def pending_participants(
+    room_id: str = Path(min_length=1),
+    identity: Identity = Depends(get_current_identity),
+    store: TuesdayStore = Depends(get_tuesday_store),
+) -> dict:
+    return store.pending_participants(room_id, identity)
+
+
 @app.post("/v1/rooms/{room_id}/comparisons", status_code=201)
 def create_comparison(
     room_id: str = Path(min_length=1),
@@ -136,6 +145,15 @@ def read_comparison(
     store: TuesdayStore = Depends(get_tuesday_store),
 ) -> dict:
     return store.render_round(round_id, identity)
+
+
+@app.get("/v1/rooms/{room_id}/comparisons/current")
+def current_comparison(
+    room_id: str = Path(min_length=1),
+    identity: Identity = Depends(get_tuesday_identity),
+    store: TuesdayStore = Depends(get_tuesday_store),
+) -> dict:
+    return store.current_round(room_id, identity)
 
 
 @app.put("/v1/comparisons/{round_id}/answers")

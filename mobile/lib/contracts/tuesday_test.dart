@@ -15,6 +15,7 @@ enum TuesdayAction {
   editRule,
   approveRule,
   passRule,
+  advanceDemo,
 }
 
 enum AnswerAcceptance { fine, depends, notOk }
@@ -54,7 +55,12 @@ class TuesdayAnswer {
         'topicKey': topicKey,
         'choiceKey': choiceKey,
         'lastTime': lastTime,
-        'acceptance': acceptance?.name,
+        'acceptance': switch (acceptance) {
+          AnswerAcceptance.fine => 'fine',
+          AnswerAcceptance.depends => 'depends',
+          AnswerAcceptance.notOk => 'not_ok',
+          null => null,
+        },
         'note': note,
         'nonNegotiable': nonNegotiable,
       };
@@ -167,6 +173,7 @@ class TuesdayActionEvent {
     this.action, {
     this.answers = const [],
     this.consented,
+    this.topicKey,
     this.ruleId,
     this.text,
     this.decision,
@@ -176,6 +183,7 @@ class TuesdayActionEvent {
   final TuesdayAction action;
   final List<TuesdayAnswer> answers;
   final bool? consented;
+  final String? topicKey;
   final String? ruleId;
   final String? text;
   final String? decision;
@@ -188,9 +196,16 @@ class TuesdayUiState {
     required this.status,
     this.roundId,
     this.roundVersion,
+    this.inviteId,
+    this.inviteExpiresAt,
+    this.requiresHostApproval,
+    this.pendingParticipantId,
     this.questions = const [],
     this.participants = const [],
     this.progress,
+    this.ownSubmitted = false,
+    this.ownConsent,
+    this.demoMode = false,
     this.ownAnswers = const [],
     this.revealedAnswers = const {},
     this.compatibility,
@@ -202,9 +217,16 @@ class TuesdayUiState {
   final TuesdayStatus status;
   final String? roundId;
   final int? roundVersion;
+  final String? inviteId;
+  final DateTime? inviteExpiresAt;
+  final bool? requiresHostApproval;
+  final String? pendingParticipantId;
   final List<TuesdayQuestion> questions;
   final List<TuesdayParticipant> participants;
   final TuesdayProgress? progress;
+  final bool ownSubmitted;
+  final bool? ownConsent;
+  final bool demoMode;
   final List<TuesdayAnswer> ownAnswers;
   final Map<String, List<TuesdayAnswer>> revealedAnswers;
   final TuesdayCompatibility? compatibility;

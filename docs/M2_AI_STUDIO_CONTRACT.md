@@ -34,7 +34,7 @@ guest secret. Use `contract/tuesday_samples.dart` for fictional states.
 | --- | --- |
 | `TuesdayPage` | `invitePreview`, `join`, `answering`, `review`, `waiting`, `comparison`, `ruleEditor` |
 | `TuesdayStatus` | `loading`, `ready`, `offline`, `unavailable`, `pendingApproval`, `incomplete` |
-| `TuesdayAction` | `back`, `retry`, `previewInvite`, `joinInvite`, `submitAnswers`, `consentToReveal`, `withdraw`, `createRule`, `editRule`, `approveRule`, `passRule` |
+| `TuesdayAction` | `back`, `retry`, `previewInvite`, `joinInvite`, `submitAnswers`, `consentToReveal`, `withdraw`, `createRule`, `editRule`, `approveRule`, `passRule`, `advanceDemo` |
 | Answer acceptance | `fine`, `depends`, `notOk` |
 
 `TuesdayAnswer.choiceKey == null` is a skipped topic. Skips remain visible as
@@ -49,8 +49,10 @@ an ordinary difference.
 | Safe invite preview | `GET /v1/guest/invites/{inviteId}/preview` | none; does not consume or receive the secret |
 | Explicit guest join | `POST /v1/guest/invites/{inviteId}/join` | secret in body; returns restricted pending session |
 | Host approval | `POST /v1/rooms/{roomId}/participants/{participantId}/approve` | signed-in host |
+| Pending participants | `GET /v1/rooms/{roomId}/participants/pending` | signed-in host |
 | Start a round | `POST /v1/rooms/{roomId}/comparisons` | approved participant |
 | Read round | `GET /v1/comparisons/{roundId}` | round participant |
+| Read current round | `GET /v1/rooms/{roomId}/comparisons/current` | approved participant |
 | Submit private answers | `PUT /v1/comparisons/{roundId}/answers` | round participant |
 | Consent or decline | `POST /v1/comparisons/{roundId}/consent` | round participant |
 | Create rule | `POST /v1/comparisons/{roundId}/rules` | revealed round participant |
@@ -61,6 +63,14 @@ Every write includes the current `roundVersion` or `ruleVersion`. A `409`
 `stale_round` or `stale_rule` response requires a fresh read. The participant
 set is captured when a round starts; approving a new guest never adds them to
 an existing round.
+
+Round responses include caller-only `ownSubmitted` and `ownConsent` fields.
+Clients derive a waiting page from those fields and never infer a reveal from
+local state. `revealedAnswers` and compatibility data are populated only by
+the server after unanimous consent.
+
+`shareUrl` uses `/join/{inviteId}#{secret}`. Preview uses only the opaque
+invite ID; explicit join sends the fragment secret in the request body.
 
 ## Privacy and reveal rules
 

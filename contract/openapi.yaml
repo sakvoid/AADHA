@@ -173,6 +173,122 @@ paths:
       responses:
         '200': { description: Rule decision state; pass reasons stay private }
         '409': { $ref: '#/components/responses/Error' }
+  /v1/auth/otp/request:
+    post:
+      operationId: requestOtp
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/OtpRequest' } }
+      responses:
+        '202': { description: Challenge accepted without revealing delivery state }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/auth/otp/verify:
+    post:
+      operationId: verifyOtp
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/OtpVerifyRequest' } }
+      responses:
+        '200': { description: Adult session issued }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/me/profile:
+    get:
+      operationId: readMyProfile
+      responses: { '200': { description: Caller profile and preferences } }
+    put:
+      operationId: updateMyProfile
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/ProfileUpdate' } }
+      responses: { '200': { description: Updated profile } }
+  /v1/me/preferences:
+    put:
+      operationId: updateMyPreferences
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/PreferencesUpdate' } }
+      responses: { '200': { description: Updated preferences } }
+  /v1/locations:
+    get:
+      operationId: searchLocations
+      security: []
+      parameters:
+        - { name: query, in: query, required: false, schema: { type: string } }
+      responses: { '200': { description: Nationwide destination choices } }
+  /v1/discovery:
+    get:
+      operationId: discoverListings
+      parameters:
+        - { name: city, in: query, schema: { type: string } }
+        - { name: stateCode, in: query, schema: { type: string } }
+        - { name: locality, in: query, schema: { type: string } }
+        - { name: roomType, in: query, schema: { type: string } }
+        - { name: monthlyCeilingPaise, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: upfrontCeilingPaise, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: moveInFrom, in: query, schema: { type: string, format: date } }
+        - { name: moveInTo, in: query, schema: { type: string, format: date } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses: { '200': { description: Filtered listing cards without exact addresses } }
+  /v1/listings:
+    post:
+      operationId: createListing
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/ListingCreate' } }
+      responses: { '201': { description: Draft listing } }
+  /v1/listings/{listingId}:
+    get:
+      operationId: readListing
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string } }
+      responses: { '200': { description: Listing without private contact data } }
+    patch:
+      operationId: updateListing
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/ListingUpdate' } }
+      responses:
+        '200': { description: Updated listing }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/listings/{listingId}/publish:
+    post:
+      operationId: publishListing
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string } }
+      responses: { '200': { description: Live listing } }
+  /v1/listings/{listingId}/close:
+    post:
+      operationId: closeListing
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string } }
+      responses: { '200': { description: Closed listing } }
+  /v1/listings/{listingId}/save:
+    post:
+      operationId: saveListing
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string } }
+      responses: { '200': { description: Saved listing } }
+    delete:
+      operationId: unsaveListing
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string } }
+      responses: { '200': { description: Unsaved listing } }
+  /v1/me/saved-listings:
+    get:
+      operationId: readSavedListings
+      responses: { '200': { description: Saved listing cards } }
 components:
   securitySchemes:
     session: { type: http, scheme: bearer }
@@ -283,6 +399,80 @@ components:
         ruleVersion: { type: integer, minimum: 1 }
         decision: { type: string, enum: [approve, pass] }
         reason: { type: [string, 'null'], maxLength: 500 }
+    OtpRequest:
+      type: object
+      additionalProperties: false
+      required: [phone]
+      properties:
+        phone: { type: string, minLength: 8, maxLength: 20 }
+    OtpVerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [challengeId, code, birthDate, displayName]
+      properties:
+        challengeId: { type: string }
+        code: { type: string, minLength: 4, maxLength: 8 }
+        birthDate: { type: string, format: date }
+        displayName: { type: string, minLength: 1, maxLength: 80 }
+    PreferenceInput:
+      type: object
+      additionalProperties: false
+      required: [topicKey]
+      properties:
+        topicKey: { type: string }
+        doesKey: { type: [string, 'null'] }
+        acceptsKey: { type: [string, 'null'] }
+        hardLimit: { type: boolean }
+        note: { type: [string, 'null'], maxLength: 240 }
+    ProfileUpdate:
+      type: object
+      additionalProperties: false
+      required: [displayName, intent]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 80 }
+        intent: { type: string, enum: [need_room, have_room, rent_together, found_someone] }
+        homeCity: { type: [string, 'null'], maxLength: 80 }
+        moveInDate: { type: [string, 'null'], format: date }
+    PreferencesUpdate:
+      type: object
+      additionalProperties: false
+      required: [preferences]
+      properties:
+        preferences: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/PreferenceInput' } }
+    OtpChallenge: { type: object, properties: { challengeId: { type: string }, expiresAt: { type: string, format: date-time } } }
+    ListingCostItem:
+      type: object
+      additionalProperties: false
+      required: [key, amountPaise]
+      properties:
+        key: { type: string, minLength: 1, maxLength: 60 }
+        amountPaise: { $ref: '#/components/schemas/Amount' }
+    ListingCreate:
+      type: object
+      additionalProperties: false
+      required: [locality, city, stateCode, roomType, availableFrom, residents, monthlyItems, upfrontItems]
+      properties:
+        locality: { type: string, minLength: 1, maxLength: 100 }
+        city: { type: string, minLength: 1, maxLength: 80 }
+        stateCode: { type: string, minLength: 1, maxLength: 10 }
+        roomType: { type: string, enum: [private_room, shared_room, entire_flat] }
+        availableFrom: { type: string, format: date }
+        residents: { type: integer, minimum: 0, maximum: 20 }
+        monthlyItems: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/components/schemas/ListingCostItem' } }
+        upfrontItems: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/components/schemas/ListingCostItem' } }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        householdPreferences: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/PreferenceInput' } }
+    ListingUpdate:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        availableFrom: { type: [string, 'null'], format: date }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        monthlyItems: { type: [array, 'null'], maxItems: 20, items: { $ref: '#/components/schemas/ListingCostItem' } }
+        upfrontItems: { type: [array, 'null'], maxItems: 20, items: { $ref: '#/components/schemas/ListingCostItem' } }
+        householdPreferences: { type: [array, 'null'], maxItems: 20, items: { $ref: '#/components/schemas/PreferenceInput' } }
     Failure:
       type: object
       additionalProperties: false

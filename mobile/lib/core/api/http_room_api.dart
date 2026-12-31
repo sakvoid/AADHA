@@ -8,18 +8,22 @@ import 'api_failure.dart';
 class HttpRoomApi implements RoomApi {
   HttpRoomApi({
     required this.baseUri,
-    required this.bearerToken,
+    this.bearerToken,
+    this.tokenProvider,
     http.Client? client,
   }) : _client = client ?? http.Client();
 
   final Uri baseUri;
-  final String bearerToken;
+  final String? bearerToken;
+  final String? Function()? tokenProvider;
   final http.Client _client;
 
   Map<String, String> get _headers => {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $bearerToken',
+        if ((tokenProvider?.call() ?? bearerToken) case final token?
+            when token.isNotEmpty)
+          'Authorization': 'Bearer $token',
       };
 
   @override

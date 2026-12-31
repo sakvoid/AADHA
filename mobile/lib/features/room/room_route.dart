@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_living/contracts/room_ui.dart';
 
 import 'room_providers.dart';
-import 'room_screen_fallback.dart';
+import 'package:shared_living/presentation/room/room_screen.dart';
 
 class RoomRoute extends ConsumerStatefulWidget {
   const RoomRoute({super.key});
@@ -31,7 +31,7 @@ class _RoomRouteState extends ConsumerState<RoomRoute> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) ref.read(roomControllerProvider.notifier).back();
       },
-      child: RoomScreenFallback(
+      child: RoomScreen(
         state: state,
         onAction: (action) {
           final controller = ref.read(roomControllerProvider.notifier);

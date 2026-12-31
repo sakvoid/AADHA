@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/routing/app_router.dart';
+import 'presentation/theme/aadha_theme.dart';
 
 void main() => runApp(const ProviderScope(child: AadhaApp()));
 
@@ -12,10 +13,9 @@ class AadhaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Rooms & flatmates',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff1b5e4b)),
-        useMaterial3: true,
-      ),
+      theme: AadhaTheme.light(),
+      darkTheme: AadhaTheme.dark(),
+      themeMode: ThemeMode.system,
       onGenerateRoute: AppRouter.onGenerateRoute,
       initialRoute: AppRoutes.room,
     );

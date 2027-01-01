@@ -571,4 +571,3 @@ class AadhaActionDock extends StatelessWidget {
     );
   }
 }
-

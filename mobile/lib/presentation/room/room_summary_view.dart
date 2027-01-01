@@ -128,12 +128,17 @@ class _RoomSummaryViewState extends State<RoomSummaryView> {
                       final stackVertically =
                           constraints.maxWidth < 300 || textScale > 1.45;
 
+                      final monthlyUnknown = state.monthly == null;
                       final monthlyBlock = _CostHeadlineBlock(
                         label: 'MONTHLY TOTAL',
                         amount: state.monthly,
                         semanticsLabel: 'Monthly total',
-                        footnote: 'Per person, all bills',
-                        footnoteColor: palette.inkMuted,
+                        footnote: monthlyUnknown
+                            ? 'Confirm with resident'
+                            : 'Per person, all bills',
+                        footnoteColor: monthlyUnknown
+                            ? palette.warningInk
+                            : palette.inkMuted,
                         palette: palette,
                       );
 
@@ -401,6 +406,12 @@ class _RoomSummaryViewState extends State<RoomSummaryView> {
               variant: AadhaButtonVariant.primary,
               onPressed: () => widget.onAction(RoomAction.openCosts),
             ),
+            const SizedBox(height: 12),
+            AadhaButton(
+              label: 'Try the Tuesday Test',
+              variant: AadhaButtonVariant.outline,
+              onPressed: () => widget.onAction(RoomAction.openTuesday),
+            ),
             if (state.canInvite) ...[
               const SizedBox(height: 10),
               AadhaButton(
@@ -409,13 +420,6 @@ class _RoomSummaryViewState extends State<RoomSummaryView> {
                 onPressed: () => widget.onAction(RoomAction.reviewInvite),
               ),
             ],
-            const SizedBox(height: 10),
-            AadhaButton(
-              label: 'Try the Tuesday Test',
-              leadingIcon: Icons.handshake_outlined,
-              variant: AadhaButtonVariant.ghost,
-              onPressed: () => widget.onAction(RoomAction.openTuesday),
-            ),
           ],
         ),
       ],
@@ -511,4 +515,3 @@ class _OccupantDots extends StatelessWidget {
     );
   }
 }
-

@@ -186,4 +186,3 @@ class AadhaStateView extends StatelessWidget {
     );
   }
 }
-

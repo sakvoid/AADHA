@@ -21,10 +21,6 @@ class TuesdayInvitePreviewView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AadhaPalette.of(context);
-    final expiry = state.inviteExpiresAt;
-    final expiryLabel = expiry == null
-        ? null
-        : MaterialLocalizations.of(context).formatMediumDate(expiry.toLocal());
 
     return Column(
       children: [
@@ -99,17 +95,14 @@ class TuesdayInvitePreviewView extends StatelessWidget {
                       _PrivacyPoint(
                         icon: Icons.visibility_off_outlined,
                         title: 'Previewing does not consume this invite',
-                        subtitle: expiryLabel == null
-                            ? 'No answers, phone numbers, or addresses are shown here.'
-                            : 'Expires $expiryLabel. No answers, phone numbers, or addresses are shown here.',
+                        subtitle:
+                            'No answers, phone numbers, or addresses are shown here.',
                         palette: palette,
                       ),
                       const SizedBox(height: 14),
                       _PrivacyPoint(
                         icon: Icons.verified_user_outlined,
-                        title: state.requiresHostApproval == true
-                            ? 'Host approval required'
-                            : 'Private invite',
+                        title: 'Host approval required',
                         subtitle:
                             'Joining creates a restricted pending session until the host approves you.',
                         palette: palette,
@@ -618,5 +611,3 @@ class _FeedbackStrip extends StatelessWidget {
     );
   }
 }
-
-

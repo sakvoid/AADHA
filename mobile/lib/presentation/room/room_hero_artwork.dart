@@ -434,4 +434,3 @@ class _FloorPlanPainter extends CustomPainter {
         oldDelegate.sunIntensity != sunIntensity;
   }
 }
-

@@ -272,8 +272,11 @@ class _InvitePreviewCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -314,59 +317,74 @@ class _InvitePreviewCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.only(top: 14),
                   decoration: BoxDecoration(
                     border: Border(top: BorderSide(color: palette.border)),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final stack = constraints.maxWidth < 250 ||
+                          MediaQuery.textScalerOf(context).scale(1) > 1.45;
+                      final monthlyCol = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'MONTHLY',
+                            style: AadhaTypography.monoMeta(palette, size: 10),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            state.monthly ?? 'Ask resident',
+                            style: AadhaTypography.amount(
+                              palette,
+                              size: 16,
+                              isUnknown: state.monthly == null,
+                            ),
+                          ),
+                        ],
+                      );
+                      final moveInCol = Column(
+                        crossAxisAlignment: stack
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'MOVE-IN',
+                            style: AadhaTypography.monoMeta(palette, size: 10),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            state.moveIn ?? 'Ask resident',
+                            textAlign: stack ? TextAlign.left : TextAlign.right,
+                            style: AadhaTypography.amount(
+                              palette,
+                              size: 16,
+                              isUnknown: state.moveIn == null,
+                            ),
+                          ),
+                        ],
+                      );
+                      if (stack) {
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'MONTHLY',
-                              style:
-                                  AadhaTypography.monoMeta(palette, size: 10),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              state.monthly ?? 'Ask resident',
-                              style: AadhaTypography.amount(
-                                palette,
-                                size: 16,
-                                isUnknown: state.monthly == null,
-                              ),
-                            ),
+                            monthlyCol,
+                            const SizedBox(height: 12),
+                            moveInCol,
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              'MOVE-IN',
-                              style:
-                                  AadhaTypography.monoMeta(palette, size: 10),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              state.moveIn ?? 'Ask resident',
-                              textAlign: TextAlign.right,
-                              style: AadhaTypography.amount(
-                                palette,
-                                size: 16,
-                                isUnknown: state.moveIn == null,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                        );
+                      }
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: monthlyCol),
+                          const SizedBox(width: 12),
+                          Expanded(child: moveInCol),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],
@@ -518,4 +536,3 @@ class _HostAccessOnlyView extends StatelessWidget {
     );
   }
 }
-

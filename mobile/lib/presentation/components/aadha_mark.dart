@@ -202,4 +202,3 @@ class _AadhaMarkPainter extends CustomPainter {
         oldDelegate.offsetPx != offsetPx;
   }
 }
-

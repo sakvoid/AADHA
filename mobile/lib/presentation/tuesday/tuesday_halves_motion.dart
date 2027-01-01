@@ -529,5 +529,3 @@ class _ScenarioPainter extends CustomPainter {
     return oldDelegate.topicKey != topicKey || oldDelegate.palette != palette;
   }
 }
-
-

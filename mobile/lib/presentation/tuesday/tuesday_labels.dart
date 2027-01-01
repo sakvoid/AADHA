@@ -130,5 +130,3 @@ abstract final class TuesdayStrings {
   static const pendingApprovalTitle = 'Waiting for host approval';
   static const incompleteTitle = 'This round closed early';
 }
-
-

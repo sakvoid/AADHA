@@ -292,5 +292,3 @@ class _TuesdayTestScreenState extends State<TuesdayTestScreen> {
     };
   }
 }
-
-

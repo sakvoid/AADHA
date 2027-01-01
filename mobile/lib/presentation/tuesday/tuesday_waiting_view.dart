@@ -165,43 +165,60 @@ class TuesdayWaitingView extends StatelessWidget {
                                 bottom: BorderSide(color: palette.border),
                               ),
                             ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    TuesdayLabels.topicTitle(answer.topicKey),
-                                    style: AadhaTypography.body(
-                                      palette,
-                                      color: palette.inkSecondary,
-                                    ),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final stack = constraints.maxWidth < 290 ||
+                                    MediaQuery.textScalerOf(context).scale(1) >
+                                        1.4;
+                                final topicText = Text(
+                                  TuesdayLabels.topicTitle(answer.topicKey),
+                                  style: AadhaTypography.body(
+                                    palette,
+                                    color: palette.inkSecondary,
                                   ),
-                                ),
-                                const SizedBox(width: 12),
-                                Flexible(
-                                  child: Text(
-                                    answer.choiceKey == null
-                                        ? TuesdayStrings.skippedLabel
-                                        : TuesdayLabels.choiceLabel(
-                                            answer.choiceKey!,
-                                          ),
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                      fontStyle: answer.choiceKey == null
-                                          ? FontStyle.italic
-                                          : FontStyle.normal,
-                                      color: answer.nonNegotiable
-                                          ? palette.warningInk
-                                          : (answer.choiceKey == null
-                                              ? palette.inkMuted
-                                              : palette.ink),
-                                    ),
+                                );
+                                final choiceText = Text(
+                                  answer.choiceKey == null
+                                      ? TuesdayStrings.skippedLabel
+                                      : TuesdayLabels.choiceLabel(
+                                          answer.choiceKey!,
+                                        ),
+                                  textAlign:
+                                      stack ? TextAlign.left : TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    fontStyle: answer.choiceKey == null
+                                        ? FontStyle.italic
+                                        : FontStyle.normal,
+                                    color: answer.nonNegotiable
+                                        ? palette.warningInk
+                                        : (answer.choiceKey == null
+                                            ? palette.inkMuted
+                                            : palette.ink),
                                   ),
-                                ),
-                              ],
+                                );
+                                if (stack) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      topicText,
+                                      const SizedBox(height: 4),
+                                      choiceText,
+                                    ],
+                                  );
+                                }
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Expanded(child: topicText),
+                                    const SizedBox(width: 12),
+                                    Flexible(child: choiceText),
+                                  ],
+                                );
+                              },
                             ),
                           ),
                       ],
@@ -243,62 +260,51 @@ class TuesdayWaitingView extends StatelessWidget {
 
         AadhaActionDock(
           children: [
-            if (state.ownConsent != true)
-              AadhaButton(
-                label: 'Agree to reveal',
-                variant: AadhaButtonVariant.primary,
-                onPressed: () => onAction(
-                  const TuesdayActionEvent(
-                    TuesdayAction.consentToReveal,
-                    consented: true,
-                  ),
-                ),
-              )
-            else
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: palette.sageTint,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  'Your consent is recorded. Answers remain private until everyone agrees.',
-                  style: AadhaTypography.caption(palette, color: palette.sageInk),
+            AadhaButton(
+              label: 'Agree to reveal',
+              variant: AadhaButtonVariant.primary,
+              onPressed: () => onAction(
+                const TuesdayActionEvent(
+                  TuesdayAction.consentToReveal,
+                  consented: true,
                 ),
               ),
-            if (state.demoMode) ...[
-              const SizedBox(height: 8),
-              AadhaButton(
-                label: 'Demo: advance housemate',
-                leadingIcon: Icons.fast_forward_rounded,
-                variant: AadhaButtonVariant.secondary,
-                onPressed: () => onAction(
-                  const TuesdayActionEvent(TuesdayAction.advanceDemo),
-                ),
-              ),
-            ],
+            ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: AadhaButton(
-                    label: 'Refresh',
-                    variant: AadhaButtonVariant.outline,
-                    onPressed: () => onAction(
-                      const TuesdayActionEvent(TuesdayAction.retry),
-                    ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stackActions = constraints.maxWidth < 260 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.6;
+                final refreshBtn = AadhaButton(
+                  label: 'Refresh',
+                  variant: AadhaButtonVariant.outline,
+                  onPressed: () => onAction(
+                    const TuesdayActionEvent(TuesdayAction.retry),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: AadhaButton(
-                    label: 'Decline',
-                    variant: AadhaButtonVariant.ghost,
-                    onPressed: () => _confirmDecline(context, onAction),
-                  ),
-                ),
-              ],
+                );
+                final declineBtn = AadhaButton(
+                  label: 'Decline',
+                  variant: AadhaButtonVariant.ghost,
+                  onPressed: () => _confirmDecline(context, onAction),
+                );
+                if (stackActions) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      refreshBtn,
+                      const SizedBox(height: 4),
+                      declineBtn,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: refreshBtn),
+                    const SizedBox(width: 10),
+                    Expanded(child: declineBtn),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -378,14 +384,17 @@ class _ProgressMeter extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: palette.ink,
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: palette.ink,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 10),
                 Text(
                   count,
                   style: AadhaTypography.monoMeta(
@@ -424,5 +433,3 @@ class _ProgressMeter extends StatelessWidget {
     );
   }
 }
-
-

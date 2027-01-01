@@ -25,6 +25,7 @@ class TuesdayRuleEditorView extends StatefulWidget {
 class _TuesdayRuleEditorViewState extends State<TuesdayRuleEditorView> {
   final TextEditingController _textController = TextEditingController();
   String? _selectedRuleId;
+  bool _dirty = false;
 
   HouseRule? get _selectedRule {
     if (_selectedRuleId == null) return null;
@@ -45,6 +46,31 @@ class _TuesdayRuleEditorViewState extends State<TuesdayRuleEditorView> {
   }
 
   @override
+  void didUpdateWidget(covariant TuesdayRuleEditorView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final current = _selectedRule;
+    if (_selectedRuleId != null && current == null) {
+      _selectedRuleId = null;
+      if (!_dirty) _textController.clear();
+      return;
+    }
+    if (current != null && !_dirty) {
+      HouseRule? previous;
+      for (final r in oldWidget.state.rules) {
+        if (r.id == current.id) {
+          previous = r;
+          break;
+        }
+      }
+      if (previous == null ||
+          previous.version != current.version ||
+          previous.text != current.text) {
+        _textController.text = current.text;
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _textController.dispose();
     super.dispose();
@@ -54,6 +80,7 @@ class _TuesdayRuleEditorViewState extends State<TuesdayRuleEditorView> {
     setState(() {
       _selectedRuleId = rule?.id;
       _textController.text = rule?.text ?? '';
+      _dirty = false;
     });
   }
 
@@ -170,7 +197,7 @@ class _TuesdayRuleEditorViewState extends State<TuesdayRuleEditorView> {
                       'e.g. Overnight guests on weekends only, after checking in with the group.',
                   controller: _textController,
                   maxLines: 4,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() => _dirty = true),
                 ),
                 const SizedBox(height: 18),
 
@@ -243,42 +270,60 @@ class _TuesdayRuleEditorViewState extends State<TuesdayRuleEditorView> {
               variant: AadhaButtonVariant.primary,
               onPressed: _textController.text.trim().isEmpty
                   ? null
-                  : () => widget.onAction(
+                  : () {
+                      final text = _textController.text.trim();
+                      setState(() => _dirty = false);
+                      widget.onAction(
                         TuesdayActionEvent(
                           isEditing
                               ? TuesdayAction.editRule
                               : TuesdayAction.createRule,
                           ruleId: selected?.id,
-                          text: _textController.text.trim(),
+                          text: text,
                         ),
-                      ),
+                      );
+                    },
             ),
             if (selected != null) ...[
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: AadhaButton(
-                      label: 'Approve',
-                      variant: AadhaButtonVariant.secondary,
-                      onPressed: () => widget.onAction(
-                        TuesdayActionEvent(
-                          TuesdayAction.approveRule,
-                          ruleId: selected.id,
-                          decision: 'approve',
-                        ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final stack = constraints.maxWidth < 260 ||
+                      MediaQuery.textScalerOf(context).scale(1) > 1.6;
+                  final approveBtn = AadhaButton(
+                    label: 'Approve',
+                    variant: AadhaButtonVariant.secondary,
+                    onPressed: () => widget.onAction(
+                      TuesdayActionEvent(
+                        TuesdayAction.approveRule,
+                        ruleId: selected.id,
+                        decision: 'approve',
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: AadhaButton(
-                      label: 'Pass',
-                      variant: AadhaButtonVariant.outline,
-                      onPressed: () => _showPrivatePassSheet(context, selected),
-                    ),
-                  ),
-                ],
+                  );
+                  final passBtn = AadhaButton(
+                    label: 'Pass',
+                    variant: AadhaButtonVariant.outline,
+                    onPressed: () => _showPrivatePassSheet(context, selected),
+                  );
+                  if (stack) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        approveBtn,
+                        const SizedBox(height: 8),
+                        passBtn,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: approveBtn),
+                      const SizedBox(width: 10),
+                      Expanded(child: passBtn),
+                    ],
+                  );
+                },
               ),
             ],
           ],

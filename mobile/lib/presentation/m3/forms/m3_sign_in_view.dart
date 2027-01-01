@@ -441,43 +441,46 @@ class _M3SignInViewState extends State<M3SignInView> {
                 ],
                 if (errorText != null && errorText.isNotEmpty) ...[
                   const SizedBox(height: 18),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isErrorTone
-                          ? palette.warningBackground
-                          : palette.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          isErrorTone
-                              ? Icons.error_outline_rounded
-                              : Icons.info_outline_rounded,
-                          size: 17,
-                          color: isErrorTone
-                              ? palette.warningInk
-                              : palette.inkSecondary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            errorText,
-                            style: AadhaTypography.caption(
-                              palette,
-                              color: isErrorTone
-                                  ? palette.warningInk
-                                  : palette.inkSecondary,
+                  Semantics(
+                    liveRegion: true,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isErrorTone
+                            ? palette.warningBackground
+                            : palette.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            isErrorTone
+                                ? Icons.error_outline_rounded
+                                : Icons.info_outline_rounded,
+                            size: 17,
+                            color: isErrorTone
+                                ? palette.warningInk
+                                : palette.inkSecondary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              errorText,
+                              style: AadhaTypography.caption(
+                                palette,
+                                color: isErrorTone
+                                    ? palette.warningInk
+                                    : palette.inkSecondary,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],

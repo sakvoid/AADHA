@@ -484,62 +484,60 @@ class _CostRowTile extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: row.amountController,
-                enabled: !readOnly && !row.askResident,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
-                style: AadhaTypography.amount(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(1);
+            final stack = constraints.maxWidth < 290 || textScale > 1.35;
+            final amountField = TextField(
+              controller: row.amountController,
+              enabled: !readOnly && !row.askResident,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              ],
+              style: AadhaTypography.amount(
+                palette,
+                size: 16,
+                color: row.askResident ? palette.inkMuted : palette.ink,
+              ),
+              cursorColor: palette.accent,
+              decoration: InputDecoration(
+                prefixText: row.askResident ? null : '₹ ',
+                prefixStyle: AadhaTypography.amount(
                   palette,
                   size: 16,
-                  color: row.askResident ? palette.inkMuted : palette.ink,
+                  color: palette.inkSecondary,
                 ),
-                cursorColor: palette.accent,
-                decoration: InputDecoration(
-                  prefixText: row.askResident ? null : '₹ ',
-                  prefixStyle: AadhaTypography.amount(
-                    palette,
-                    size: 16,
-                    color: palette.inkSecondary,
-                  ),
-                  hintText: row.askResident ? 'Ask resident' : '0',
-                  hintStyle: AadhaTypography.caption(
-                    palette,
-                    color: row.askResident
-                        ? palette.warningInk
-                        : palette.inkMuted,
-                  ),
-                  filled: true,
-                  fillColor: row.askResident
-                      ? palette.surfaceSubtle
-                      : palette.background,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: palette.borderStrong),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: palette.accent, width: 1.3),
-                  ),
-                  disabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: palette.border),
-                  ),
+                hintText: row.askResident ? 'Ask resident' : '0',
+                hintStyle: AadhaTypography.caption(
+                  palette,
+                  color: row.askResident
+                      ? palette.warningInk
+                      : palette.inkMuted,
                 ),
-                onChanged: onAmountChanged,
+                filled: true,
+                fillColor: row.askResident
+                    ? palette.surfaceSubtle
+                    : palette.background,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: palette.borderStrong),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: palette.accent, width: 1.3),
+                ),
+                disabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: palette.border),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Semantics(
+              onChanged: onAmountChanged,
+            );
+            final askToggle = Semantics(
               toggled: row.askResident,
               enabled: !readOnly,
               label: 'Mark item ${index + 1} as Ask resident',
@@ -564,6 +562,7 @@ class _CostRowTile extends StatelessWidget {
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         row.askResident
@@ -575,28 +574,54 @@ class _CostRowTile extends StatelessWidget {
                             : palette.inkMuted,
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        'Ask resident',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: row.askResident
-                              ? palette.warningInk
-                              : palette.inkSecondary,
+                      Flexible(
+                        child: Text(
+                          'Ask resident',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: row.askResident
+                                ? palette.warningInk
+                                : palette.inkSecondary,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-          ],
+            );
+            if (stack) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  amountField,
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: askToggle,
+                  ),
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: amountField),
+                const SizedBox(width: 10),
+                askToggle,
+              ],
+            );
+          },
         ),
         if (row.errorText != null) ...[
           const SizedBox(height: 6),
-          Text(
-            row.errorText!,
-            style: AadhaTypography.caption(palette, color: palette.warningInk),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              row.errorText!,
+              style: AadhaTypography.caption(palette, color: palette.warningInk),
+            ),
           ),
         ],
       ],

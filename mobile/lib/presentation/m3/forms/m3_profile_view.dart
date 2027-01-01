@@ -375,41 +375,47 @@ class _M3ProfileViewState extends State<M3ProfileView> {
                 ),
                 if (errorText != null) ...[
                   const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: palette.warningBackground,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      errorText,
-                      style: AadhaTypography.caption(
-                        palette,
-                        color: palette.warningInk,
+                  Semantics(
+                    liveRegion: true,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.warningBackground,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        errorText,
+                        style: AadhaTypography.caption(
+                          palette,
+                          color: palette.warningInk,
+                        ),
                       ),
                     ),
                   ),
                 ] else if (widget.state.feedback != null) ...[
                   const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: palette.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      widget.state.feedback!,
-                      style: AadhaTypography.caption(
-                        palette,
-                        color: palette.inkSecondary,
+                  Semantics(
+                    liveRegion: true,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        widget.state.feedback!,
+                        style: AadhaTypography.caption(
+                          palette,
+                          color: palette.inkSecondary,
+                        ),
                       ),
                     ),
                   ),

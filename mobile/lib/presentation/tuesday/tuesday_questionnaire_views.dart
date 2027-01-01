@@ -530,6 +530,15 @@ class TuesdayReviewView extends StatelessWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 20),
+                Center(
+                  child: AadhaButton(
+                    label: 'Withdraw from round',
+                    variant: AadhaButtonVariant.ghost,
+                    fullWidth: false,
+                    onPressed: () => _confirmWithdraw(context, onAction),
+                  ),
+                ),
               ],
             ),
           ),
@@ -557,12 +566,6 @@ class TuesdayReviewView extends StatelessWidget {
                   consented: true,
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            AadhaButton(
-              label: 'Withdraw from round',
-              variant: AadhaButtonVariant.ghost,
-              onPressed: () => _confirmWithdraw(context, onAction),
             ),
           ],
         ),
@@ -788,53 +791,69 @@ class _BoundaryToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: disabled ? 0.45 : 1.0,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-        decoration: BoxDecoration(
+    final handler = onChanged;
+    return Semantics(
+      toggled: enabled,
+      enabled: !disabled,
+      label: '${TuesdayStrings.firmBoundaryLabel}. Mark as non-negotiable for you.',
+      child: Opacity(
+        opacity: disabled ? 0.45 : 1.0,
+        child: Material(
           color: enabled ? palette.warningBackground : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: enabled ? palette.accent : palette.border,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.shield_outlined,
-              size: 18,
-              color: enabled ? palette.warningInk : palette.inkMuted,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: enabled ? palette.accent : palette.border,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: (disabled || handler == null) ? null : () => handler(!enabled),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+              child: Row(
                 children: [
-                  Text(
-                    TuesdayStrings.firmBoundaryLabel,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: enabled ? palette.warningInk : palette.ink,
+                  Icon(
+                    Icons.shield_outlined,
+                    size: 18,
+                    color: enabled ? palette.warningInk : palette.inkMuted,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TuesdayStrings.firmBoundaryLabel,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: enabled ? palette.warningInk : palette.ink,
+                          ),
+                        ),
+                        Text(
+                          'Mark as non-negotiable for you.',
+                          style: AadhaTypography.caption(
+                            palette,
+                            color: enabled
+                                ? palette.warningInk
+                                : palette.inkMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    'Mark as non-negotiable for you.',
-                    style: AadhaTypography.caption(
-                      palette,
-                      color: enabled ? palette.warningInk : palette.inkMuted,
+                  ExcludeSemantics(
+                    child: Switch.adaptive(
+                      value: enabled,
+                      activeTrackColor: palette.accent,
+                      onChanged: disabled ? null : handler,
                     ),
                   ),
                 ],
               ),
             ),
-            Switch.adaptive(
-              value: enabled,
-              activeTrackColor: palette.accent,
-              onChanged: onChanged,
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -216,36 +216,51 @@ class _SegmentedCostTabs extends StatelessWidget {
     final palette = AadhaPalette.of(context);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: palette.surfaceSubtle,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _SegmentTile(
-              label: 'MONTHLY',
-              amount: monthlyTotal,
-              selected: activeTab == _CostTab.monthly,
-              palette: palette,
-              disableAnimations: disableAnimations,
-              onTap: () => onSelect(_CostTab.monthly),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _SegmentTile(
-              label: 'MOVE-IN',
-              amount: moveInTotal,
-              selected: activeTab == _CostTab.upfront,
-              palette: palette,
-              disableAnimations: disableAnimations,
-              onTap: () => onSelect(_CostTab.upfront),
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stack = constraints.maxWidth < 280 || textScale > 1.55;
+          final monthlyTile = _SegmentTile(
+            label: 'MONTHLY',
+            amount: monthlyTotal,
+            selected: activeTab == _CostTab.monthly,
+            palette: palette,
+            disableAnimations: disableAnimations,
+            onTap: () => onSelect(_CostTab.monthly),
+          );
+          final moveInTile = _SegmentTile(
+            label: 'MOVE-IN',
+            amount: moveInTotal,
+            selected: activeTab == _CostTab.upfront,
+            palette: palette,
+            disableAnimations: disableAnimations,
+            onTap: () => onSelect(_CostTab.upfront),
+          );
+          if (stack) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                monthlyTile,
+                const SizedBox(height: 4),
+                moveInTile,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: monthlyTile),
+              const SizedBox(width: 4),
+              Expanded(child: moveInTile),
+            ],
+          );
+        },
       ),
     );
   }
@@ -275,22 +290,26 @@ class _SegmentTile extends StatelessWidget {
       button: true,
       selected: selected,
       label: '$label: ${amount ?? 'Ask resident'}',
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration:
-              disableAnimations ? Duration.zero : AadhaTokens.standardDuration,
-          curve: AadhaTokens.easeOutEditorial,
-          constraints: const BoxConstraints(minHeight: AadhaTokens.minTouchTarget),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? palette.surfaceElevated : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? palette.border : Colors.transparent,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration:
+                disableAnimations ? Duration.zero : AadhaTokens.standardDuration,
+            curve: AadhaTokens.easeOutEditorial,
+            constraints:
+                const BoxConstraints(minHeight: AadhaTokens.minTouchTarget),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? palette.surfaceElevated : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? palette.border : Colors.transparent,
+              ),
             ),
-          ),
-          child: Column(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
@@ -316,6 +335,7 @@ class _SegmentTile extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -470,28 +490,46 @@ class _CostGroupSection extends StatelessWidget {
                               top: BorderSide(color: palette.borderStrong),
                             ),
                           ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Expanded(
-                                child: Text(
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final stackTotal = constraints.maxWidth < 260 ||
+                                    MediaQuery.textScalerOf(context).scale(1) >
+                                        1.65;
+                                final labelText = Text(
                                   totalLabel,
                                   style: TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w600,
                                     color: palette.ink,
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              AadhaAnimatedAmount(
-                                amount: total,
-                                semanticsLabel: totalLabel,
-                                fontSize: 21,
-                              ),
-                            ],
-                          ),
+                                );
+                                final amountText = AadhaAnimatedAmount(
+                                  amount: total,
+                                  semanticsLabel: totalLabel,
+                                  fontSize: 21,
+                                );
+                                if (stackTotal) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      labelText,
+                                      const SizedBox(height: 4),
+                                      amountText,
+                                    ],
+                                  );
+                                }
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Expanded(child: labelText),
+                                    const SizedBox(width: 12),
+                                    Flexible(child: amountText),
+                                  ],
+                                );
+                              },
+                            ),
                         ),
 
                         if (footnote != null) ...[

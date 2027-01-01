@@ -705,29 +705,30 @@ class _M3ListingEditorViewState extends State<M3ListingEditorView> {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'CURRENT RESIDENTS',
-                                  style: AadhaTypography.monoMeta(
-                                    palette,
-                                    size: 10,
-                                  ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final textScale =
+                              MediaQuery.textScalerOf(context).scale(1);
+                          final stack =
+                              constraints.maxWidth < 260 || textScale > 1.6;
+                          final label = Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'CURRENT RESIDENTS',
+                                style: AadhaTypography.monoMeta(
+                                  palette,
+                                  size: 10,
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Count people living here now (0–20).',
-                                  style: AadhaTypography.caption(palette),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _StepperControl(
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Count people living here now (0–20).',
+                                style: AadhaTypography.caption(palette),
+                              ),
+                            ],
+                          );
+                          final stepper = _StepperControl(
                             value: _residents,
                             min: 0,
                             max: 20,
@@ -737,8 +738,25 @@ class _M3ListingEditorViewState extends State<M3ListingEditorView> {
                               _residents = next;
                               _dirty = true;
                             }),
-                          ),
-                        ],
+                          );
+                          if (stack) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                label,
+                                const SizedBox(height: 10),
+                                stepper,
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: label),
+                              const SizedBox(width: 8),
+                              stepper,
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -964,24 +982,40 @@ class _M3ListingEditorViewState extends State<M3ListingEditorView> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _PreviewPrice(
-                                label: M3Strings.eachMonth,
-                                paise: monthlyTotal,
-                                palette: palette,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _PreviewPrice(
-                                label: M3Strings.toMoveIn,
-                                paise: upfrontTotal,
-                                palette: palette,
-                              ),
-                            ),
-                          ],
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final textScale =
+                                MediaQuery.textScalerOf(context).scale(1);
+                            final stack =
+                                constraints.maxWidth < 260 || textScale > 1.45;
+                            final monthly = _PreviewPrice(
+                              label: M3Strings.eachMonth,
+                              paise: monthlyTotal,
+                              palette: palette,
+                            );
+                            final upfront = _PreviewPrice(
+                              label: M3Strings.toMoveIn,
+                              paise: upfrontTotal,
+                              palette: palette,
+                            );
+                            if (stack) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  monthly,
+                                  const SizedBox(height: 10),
+                                  upfront,
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(child: monthly),
+                                const SizedBox(width: 12),
+                                Expanded(child: upfront),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -989,35 +1023,41 @@ class _M3ListingEditorViewState extends State<M3ListingEditorView> {
 
                   if (errorText != null) ...[
                     const SizedBox(height: 16),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(
-                        color: palette.warningBackground,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        errorText,
-                        style: AadhaTypography.caption(
-                          palette,
-                          color: palette.warningInk,
+                    Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          color: palette.warningBackground,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          errorText,
+                          style: AadhaTypography.caption(
+                            palette,
+                            color: palette.warningInk,
+                          ),
                         ),
                       ),
                     ),
                   ] else if (widget.state.feedback != null && !isStale) ...[
                     const SizedBox(height: 16),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(
-                        color: palette.surfaceSubtle,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        widget.state.feedback!,
-                        style: AadhaTypography.caption(
-                          palette,
-                          color: palette.inkSecondary,
+                    Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          color: palette.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          widget.state.feedback!,
+                          style: AadhaTypography.caption(
+                            palette,
+                            color: palette.inkSecondary,
+                          ),
                         ),
                       ),
                     ),
@@ -1053,26 +1093,42 @@ class _M3ListingEditorViewState extends State<M3ListingEditorView> {
             AadhaActionDock(
               children: [
                 if (_isCreated && _stage == M3ListingStage.draft) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AadhaButton(
-                          label: 'Save changes',
-                          variant: AadhaButtonVariant.outline,
-                          loading: busy && _dirty,
-                          onPressed: busy ? null : _save,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: AadhaButton(
-                          label: 'Publish',
-                          variant: AadhaButtonVariant.primary,
-                          loading: busy && !_dirty,
-                          onPressed: (_dirty || busy) ? null : _publish,
-                        ),
-                      ),
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final textScale =
+                          MediaQuery.textScalerOf(context).scale(1);
+                      final stack =
+                          constraints.maxWidth < 270 || textScale > 1.55;
+                      final saveButton = AadhaButton(
+                        label: 'Save changes',
+                        variant: AadhaButtonVariant.outline,
+                        loading: busy && _dirty,
+                        onPressed: busy ? null : _save,
+                      );
+                      final publishButton = AadhaButton(
+                        label: 'Publish',
+                        variant: AadhaButtonVariant.primary,
+                        loading: busy && !_dirty,
+                        onPressed: (_dirty || busy) ? null : _publish,
+                      );
+                      if (stack) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            publishButton,
+                            const SizedBox(height: 8),
+                            saveButton,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: saveButton),
+                          const SizedBox(width: 10),
+                          Expanded(child: publishButton),
+                        ],
+                      );
+                    },
                   ),
                   if (_dirty) ...[
                     const SizedBox(height: 6),

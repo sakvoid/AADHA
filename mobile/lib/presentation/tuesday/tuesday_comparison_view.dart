@@ -430,16 +430,18 @@ class _PairScoreBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  '$leftName ↔ $rightName',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: palette.ink,
-                  ),
+              Text(
+                '$leftName ↔ $rightName',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: palette.ink,
                 ),
               ),
               Text(
@@ -516,47 +518,52 @@ class _DirectionalBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ratio = (value / 100.0).clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Semantics(
+      label: '$label: $value out of 100',
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Flexible(
-              child: Text(label, style: AadhaTypography.caption(palette)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(label, style: AadhaTypography.caption(palette)),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '$value',
+                  style: AadhaTypography.monoMeta(
+                    palette,
+                    size: 11,
+                    color: palette.ink,
+                  ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text(
-              '$value',
-              style: AadhaTypography.monoMeta(
-                palette,
-                size: 11,
-                color: palette.ink,
-              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            const SizedBox(height: 5),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AadhaTokens.radiusPill),
+              child: Container(
+                height: 6,
+                width: double.infinity,
+                color: palette.surfaceSubtle,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: AnimatedFractionallySizedBox(
+                    duration: disableAnimations
+                        ? Duration.zero
+                        : AadhaTokens.slowDuration,
+                    curve: AadhaTokens.easeOutEditorial,
+                    widthFactor: ratio,
+                    child: Container(color: color),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 5),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AadhaTokens.radiusPill),
-          child: Container(
-            height: 6,
-            width: double.infinity,
-            color: palette.surfaceSubtle,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: AnimatedFractionallySizedBox(
-                duration: disableAnimations
-                    ? Duration.zero
-                    : AadhaTokens.slowDuration,
-                curve: AadhaTokens.easeOutEditorial,
-                widthFactor: ratio,
-                child: Container(color: color),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -712,59 +719,72 @@ class _TopicComparisonBand extends StatelessWidget {
           for (final answer in entry.value)
             if (answer.topicKey == topicKey)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 96,
-                      child: Text(
-                        TuesdayLabels.participantName(participants, entry.key),
-                        style: AadhaTypography.caption(
-                          palette,
-                          color: palette.inkSecondary,
-                        ).copyWith(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                padding: const EdgeInsets.only(bottom: 10),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final stack = constraints.maxWidth < 310 ||
+                        MediaQuery.textScalerOf(context).scale(1) > 1.35;
+                    final nameWidget = Text(
+                      TuesdayLabels.participantName(participants, entry.key),
+                      style: AadhaTypography.caption(
+                        palette,
+                        color: palette.inkSecondary,
+                      ).copyWith(fontWeight: FontWeight.w600),
+                    );
+                    final detailWidget = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          answer.choiceKey == null
+                              ? TuesdayStrings.skippedLabel
+                              : TuesdayLabels.choiceLabel(answer.choiceKey!),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            fontStyle: answer.choiceKey == null
+                                ? FontStyle.italic
+                                : FontStyle.normal,
+                            color: answer.nonNegotiable
+                                ? palette.warningInk
+                                : (answer.choiceKey == null
+                                    ? palette.inkMuted
+                                    : palette.ink),
+                          ),
+                        ),
+                        if (answer.nonNegotiable)
                           Text(
-                            answer.choiceKey == null
-                                ? TuesdayStrings.skippedLabel
-                                : TuesdayLabels.choiceLabel(answer.choiceKey!),
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              fontStyle: answer.choiceKey == null
-                                  ? FontStyle.italic
-                                  : FontStyle.normal,
-                              color: answer.nonNegotiable
-                                  ? palette.warningInk
-                                  : (answer.choiceKey == null
-                                      ? palette.inkMuted
-                                      : palette.ink),
+                            TuesdayStrings.firmBoundaryLabel,
+                            style: AadhaTypography.caption(
+                              palette,
+                              color: palette.warningInk,
                             ),
                           ),
-                          if (answer.nonNegotiable)
-                            Text(
-                              TuesdayStrings.firmBoundaryLabel,
-                              style: AadhaTypography.caption(
-                                palette,
-                                color: palette.warningInk,
-                              ),
-                            ),
-                          if (answer.note != null && answer.note!.isNotEmpty)
-                            Text(
-                              answer.note!,
-                              style: AadhaTypography.caption(palette),
-                            ),
+                        if (answer.note != null && answer.note!.isNotEmpty)
+                          Text(
+                            answer.note!,
+                            style: AadhaTypography.caption(palette),
+                          ),
+                      ],
+                    );
+                    if (stack) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          nameWidget,
+                          const SizedBox(height: 2),
+                          detailWidget,
                         ],
-                      ),
-                    ),
-                  ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(width: 96, child: nameWidget),
+                        const SizedBox(width: 10),
+                        Expanded(child: detailWidget),
+                      ],
+                    );
+                  },
                 ),
               ),
         ],
@@ -920,7 +940,9 @@ class _SectionHeader extends StatelessWidget {
               decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
-            Text(eyebrow, style: AadhaTypography.eyebrow(palette)),
+            Expanded(
+              child: Text(eyebrow, style: AadhaTypography.eyebrow(palette)),
+            ),
           ],
         ),
         const SizedBox(height: 4),
@@ -944,9 +966,10 @@ void _showRuleComposerSheet(
   showAadhaBottomSheet<void>(
     context: context,
     title: isEditing ? 'Edit house rule' : 'Propose a house rule',
-    child: Builder(
-      builder: (sheetContext) {
+    child: StatefulBuilder(
+      builder: (sheetContext, setSheetState) {
         final palette = AadhaPalette.of(sheetContext);
+        final hasText = controller.text.trim().isNotEmpty;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -974,25 +997,34 @@ void _showRuleComposerSheet(
                   'e.g. Overnight guests on weekends only, after everyone agrees.',
               controller: controller,
               maxLines: 3,
+              onChanged: (_) => setSheetState(() {}),
             ),
+            if (!hasText) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Write a short, clear rule before sharing.',
+                style: AadhaTypography.caption(palette),
+              ),
+            ],
             const SizedBox(height: 18),
             AadhaButton(
               label: isEditing ? 'Save & reset approvals' : 'Share draft rule',
               variant: AadhaButtonVariant.primary,
-              onPressed: () {
-                final text = controller.text.trim();
-                if (text.isEmpty) return;
-                Navigator.of(sheetContext).pop();
-                onAction(
-                  TuesdayActionEvent(
-                    isEditing
-                        ? TuesdayAction.editRule
-                        : TuesdayAction.createRule,
-                    ruleId: existingRule?.id,
-                    text: text,
-                  ),
-                );
-              },
+              onPressed: !hasText
+                  ? null
+                  : () {
+                      final text = controller.text.trim();
+                      Navigator.of(sheetContext).pop();
+                      onAction(
+                        TuesdayActionEvent(
+                          isEditing
+                              ? TuesdayAction.editRule
+                              : TuesdayAction.createRule,
+                          ruleId: existingRule?.id,
+                          text: text,
+                        ),
+                      );
+                    },
             ),
           ],
         );

@@ -128,12 +128,17 @@ class _RoomSummaryViewState extends State<RoomSummaryView> {
                       final stackVertically =
                           constraints.maxWidth < 300 || textScale > 1.45;
 
+                      final monthlyUnknown = state.monthly == null;
                       final monthlyBlock = _CostHeadlineBlock(
                         label: 'MONTHLY TOTAL',
                         amount: state.monthly,
                         semanticsLabel: 'Monthly total',
-                        footnote: 'Per person, all bills',
-                        footnoteColor: palette.inkMuted,
+                        footnote: monthlyUnknown
+                            ? 'Confirm with resident'
+                            : 'Per person, all bills',
+                        footnoteColor: monthlyUnknown
+                            ? palette.warningInk
+                            : palette.inkMuted,
                         palette: palette,
                       );
 

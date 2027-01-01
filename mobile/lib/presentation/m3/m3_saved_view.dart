@@ -342,9 +342,11 @@ class _UnavailableSavedRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: palette.border),
       ),
-      child: Row(
-        children: [
-          Container(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final textScale = MediaQuery.textScalerOf(context).scale(1);
+          final stack = constraints.maxWidth < 280 || textScale > 1.5;
+          final icon = Container(
             width: 38,
             height: 38,
             decoration: BoxDecoration(
@@ -356,30 +358,26 @@ class _UnavailableSavedRow extends StatelessWidget {
               size: 18,
               color: palette.inkMuted,
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Saved room unavailable',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: palette.ink,
-                  ),
+          );
+          final message = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Saved room unavailable',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: palette.ink,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'This listing was closed or is no longer visible.',
-                  style: AadhaTypography.caption(palette),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          isRemoving
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'This listing was closed or is no longer visible.',
+                style: AadhaTypography.caption(palette),
+              ),
+            ],
+          );
+          final action = isRemoving
               ? Padding(
                   padding: const EdgeInsets.all(10),
                   child: SizedBox(
@@ -405,8 +403,37 @@ class _UnavailableSavedRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                );
+          if (stack) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    icon,
+                    const SizedBox(width: 12),
+                    Expanded(child: message),
+                  ],
                 ),
-        ],
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: action,
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              icon,
+              const SizedBox(width: 12),
+              Expanded(child: message),
+              const SizedBox(width: 8),
+              action,
+            ],
+          );
+        },
       ),
     );
   }

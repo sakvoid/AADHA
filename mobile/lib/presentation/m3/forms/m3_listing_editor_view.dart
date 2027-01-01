@@ -32,10 +32,16 @@ class M3ListingEditorView extends StatefulWidget {
   final ValueChanged<M3ActionEvent> onAction;
 
   @override
-  State<M3ListingEditorView> createState() => _M3ListingEditorViewState();
+  State<M3ListingEditorView> createState() => M3ListingEditorViewState();
 }
 
-class _M3ListingEditorViewState extends State<M3ListingEditorView> {
+class M3ListingEditorViewState extends State<M3ListingEditorView> {
+  Future<void> requestBack() async {
+    if (await _confirmDiscardIfDirty() && mounted) {
+      setState(() => _dirty = false);
+      widget.onAction(const M3ActionEvent(M3Action.back));
+    }
+  }
   late final ValueNotifier<M3DestinationSheetData> _sheetData;
   late final TextEditingController _localityController;
   late final TextEditingController _descriptionController;

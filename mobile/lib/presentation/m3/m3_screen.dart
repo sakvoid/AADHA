@@ -18,7 +18,7 @@ import 'm3_saved_view.dart';
 ///
 /// Implements `package:shared_living/contracts/m3_discovery.dart` directly
 /// without duplicating contract models or introducing a nested bottom bar.
-class M3Screen extends StatelessWidget {
+class M3Screen extends StatefulWidget {
   const M3Screen({
     super.key,
     required this.state,
@@ -28,19 +28,35 @@ class M3Screen extends StatelessWidget {
   final M3UiState state;
   final ValueChanged<M3ActionEvent> onAction;
 
-  String get _headerTitle => switch (state.page) {
+  @override
+  State<M3Screen> createState() => _M3ScreenState();
+}
+
+class _M3ScreenState extends State<M3Screen> {
+  final GlobalKey<M3ListingEditorViewState> _listingEditorKey = GlobalKey();
+
+  void _back() {
+    if (widget.state.page == M3Page.listingEditor) {
+      _listingEditorKey.currentState?.requestBack();
+    } else {
+      widget.onAction(const M3ActionEvent(M3Action.back));
+    }
+  }
+
+  String get _headerTitle => switch (widget.state.page) {
         M3Page.discover => M3Strings.discoverTitle,
         M3Page.saved => M3Strings.savedTitle,
         M3Page.signIn => M3Strings.signInTitle,
         M3Page.profile => M3Strings.profileTitle,
         M3Page.preferences => M3Strings.preferencesTitle,
-        M3Page.listingEditor => state.draft == null
+      M3Page.listingEditor => widget.state.draft == null
             ? 'New listing'
             : M3Strings.listingEditorTitle,
       };
 
   @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final palette = AadhaPalette.of(context);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
@@ -53,8 +69,7 @@ class M3Screen extends StatelessWidget {
             if (state.status != M3Status.loading)
               AadhaNavHeader(
                 title: _headerTitle,
-                onBack: () =>
-                    onAction(const M3ActionEvent(M3Action.back)),
+                onBack: _back,
               ),
             Expanded(
               child: AnimatedSwitcher(
@@ -73,6 +88,8 @@ class M3Screen extends StatelessWidget {
   }
 
   Widget _buildBody() {
+    final state = widget.state;
+    final onAction = widget.onAction;
     final pageWidget = switch (state.page) {
       M3Page.signIn => M3SignInView(
           key: const ValueKey('m3_sign_in'),
@@ -100,7 +117,7 @@ class M3Screen extends StatelessWidget {
           onAction: onAction,
         ),
       M3Page.listingEditor => M3ListingEditorView(
-          key: const ValueKey('m3_listing_editor'),
+          key: _listingEditorKey,
           state: state,
           onAction: onAction,
         ),
@@ -110,6 +127,8 @@ class M3Screen extends StatelessWidget {
   }
 
   Widget _buildScopedStatus(Widget readyOrEmptyContent) {
+    final state = widget.state;
+    final onAction = widget.onAction;
     final isFeedPage =
         state.page == M3Page.discover || state.page == M3Page.saved;
 

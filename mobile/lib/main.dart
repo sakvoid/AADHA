@@ -17,7 +17,7 @@ class AadhaApp extends StatelessWidget {
       darkTheme: AadhaTheme.dark(),
       themeMode: ThemeMode.system,
       onGenerateRoute: AppRouter.onGenerateRoute,
-      initialRoute: AppRoutes.room,
+      initialRoute: AppRoutes.journey,
     );
   }
 }

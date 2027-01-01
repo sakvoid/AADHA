@@ -17,7 +17,24 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pumpAndSettle();
-    expect(find.text('Rooms & flatmates'), findsOneWidget);
+    expect(find.text('AADHA'), findsOneWidget);
+    await tester.tap(find.text('Begin'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore fictional demo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I need a room'));
+    await tester.pumpAndSettle();
+    expect(find.text('FICTIONAL DEMO'), findsOneWidget);
+    await tester.tap(find.text('A quiet room with morning light'));
+    await tester.pumpAndSettle();
+    expect(find.text('Request a viewing'), findsOneWidget);
+  });
+
+  testWidgets('M1 room and Tuesday Test remain reachable', (tester) async {
+    await tester.pumpWidget(const MediaQuery(data: MediaQueryData(disableAnimations: true), child: ProviderScope(child: AadhaApp())));
+    Navigator.of(tester.element(find.text('AADHA').first)).pushNamed('/room');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Private room in a 3 BHK'), findsOneWidget);
     expect(find.text('₹17,900'), findsOneWidget);
     await tester.tap(find.text('Try the Tuesday Test'));
